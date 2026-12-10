@@ -10,11 +10,11 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/Luo-root/deep-code-review?style=flat-square" alt="License"></a>
-  <a href="https://github.com/Luo-root/deep-code-review/releases"><img src="https://img.shields.io/github/v/release/Luo-root/deep-code-review?style=flat-square" alt="Release"></a>
-  <a href="https://github.com/Luo-root/deep-code-review/actions/workflows/ci.yml"><img src="https://github.com/Luo-root/deep-code-review/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/Luo-root/deep-code-review/stargazers"><img src="https://img.shields.io/github/stars/Luo-root/deep-code-review?style=flat-square" alt="Stars"></a>
-  <a href="https://github.com/Luo-root/deep-code-review/issues"><img src="https://img.shields.io/github/issues/Luo-root/deep-code-review?style=flat-square" alt="Issues"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/velapulse/deep-code-review?style=flat-square" alt="License"></a>
+  <a href="https://github.com/velapulse/deep-code-review/releases"><img src="https://img.shields.io/github/v/release/velapulse/deep-code-review?style=flat-square" alt="Release"></a>
+  <a href="https://github.com/velapulse/deep-code-review/actions/workflows/ci.yml"><img src="https://github.com/velapulse/deep-code-review/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/velapulse/deep-code-review/stargazers"><img src="https://img.shields.io/github/stars/velapulse/deep-code-review?style=flat-square" alt="Stars"></a>
+  <a href="https://github.com/velapulse/deep-code-review/issues"><img src="https://img.shields.io/github/issues/velapulse/deep-code-review?style=flat-square" alt="Issues"></a>
   <img src="https://img.shields.io/badge/dimensions-7-2dd4bf?style=flat-square" alt="7 dimensions">
   <img src="https://img.shields.io/badge/playbooks-5-f59e0b?style=flat-square" alt="5 playbooks">
   <img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square" alt="PRs welcome">
@@ -120,7 +120,7 @@
 把仓库地址交给你的 Agent，让它自己装：
 
 ```text
-安装这个 Skill：https://github.com/Luo-root/deep-code-review
+安装这个 Skill：https://github.com/velapulse/deep-code-review
 ```
 
 装好之后直接用——`SKILL.md` 的 frontmatter 只有 `name` 与 `description`，按 Agent Skills 的目录布局都能加载。
