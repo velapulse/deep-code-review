@@ -1,22 +1,72 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="deep-code-review">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="deep-code-review">
+  <title>deep-code-review</title>
+  <!--
+    deep-code-review 的 logo。语义：放大镜换成「一对大括号夹住一条脉冲线」——
+    括号是代码，脉冲线是代码里的信号；审查做的事就是把这个信号读出来。
+    色板与质感沿用 VelaPulse 组织头像：暖米纸面底、象牙白立体造型、石墨灰细线、
+    一颗陶土色强调点；底部七个点对应七维扫描，第六个点强调。
+    全部是矢量 + 滤镜，无外部依赖；PNG 版本由本文件渲染而来，改动需同步重生成。
+  -->
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0B1220"/>
-      <stop offset="1" stop-color="#152742"/>
+    <clipPath id="plate">
+      <rect width="512" height="512" rx="112"/>
+    </clipPath>
+
+    <!-- 纸面底：对角暖米渐变，取自组织头像四角实测值 -->
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#EEEBE5"/>
+      <stop offset="0.55" stop-color="#E6E1D8"/>
+      <stop offset="1" stop-color="#DCD4C7"/>
     </linearGradient>
-    <linearGradient id="teal" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#5EEAD4"/>
-      <stop offset="1" stop-color="#0D9488"/>
+
+    <!-- 象牙白造型：上亮下暗，制造体积 -->
+    <linearGradient id="ivory" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFEFB"/>
+      <stop offset="0.5" stop-color="#F8F4EC"/>
+      <stop offset="1" stop-color="#E4DCCD"/>
     </linearGradient>
+
+    <!-- 主投影：让造型从纸面上浮起来 -->
+    <filter id="lift" x="-30%" y="-30%" width="160%" height="175%">
+      <feDropShadow dx="0" dy="10" stdDeviation="11" flood-color="#5A5245" flood-opacity="0.30"/>
+    </filter>
+
+    <!-- 小投影：给强调点用 -->
+    <filter id="liftSm" x="-40%" y="-40%" width="180%" height="200%">
+      <feDropShadow dx="0" dy="2.5" stdDeviation="3" flood-color="#5A5245" flood-opacity="0.32"/>
+    </filter>
+
+    <!-- 细颗粒：暖灰噪点，alpha 由噪声通道驱动；给纯色底加上纸面质感 -->
+    <filter id="grain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="4" seed="11"/>
+      <feColorMatrix type="matrix" values="
+        0 0 0 0 0.36
+        0 0 0 0 0.33
+        0 0 0 0 0.29
+        0.85 0 0 0 -0.33"/>
+    </filter>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <rect x="268" y="318" width="150" height="34" rx="17" fill="url(#teal)" transform="rotate(45 343 335)"/>
-  <circle cx="214" cy="206" r="108" fill="#0E2733" stroke="url(#teal)" stroke-width="20"/>
-  <path d="M 128 175 A 92 92 0 0 1 183 120" fill="none" stroke="#CCFBF1" stroke-width="4" stroke-linecap="round" opacity="0.35"/>
-  <rect x="156" y="168" width="116" height="13" rx="6.5" fill="#E6FFFA" opacity="0.92"/>
-  <rect x="156" y="198" width="74" height="13" rx="6.5" fill="#F59E0B"/>
-  <rect x="156" y="228" width="98" height="13" rx="6.5" fill="#E6FFFA" opacity="0.55"/>
-  <g fill="#1E4D5C">
+
+  <!-- 底板 + 颗粒，裁到圆角内 -->
+  <g clip-path="url(#plate)">
+    <rect width="512" height="512" fill="url(#paper)"/>
+    <rect width="512" height="512" filter="url(#grain)" opacity="0.55"/>
+  </g>
+
+  <!-- 脉冲线：继承组织家族符号；画在括号下层，看起来是穿过括号 -->
+  <path d="M 46 252 L 206 252 L 234 186 L 266 322 L 298 252 L 466 252"
+        fill="none" stroke="#8E8A83" stroke-width="8"
+        stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- 一对大括号：把脉冲线夹在中间 -->
+  <g filter="url(#lift)" fill="none" stroke="url(#ivory)" stroke-width="30"
+     stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 226 128 Q 176 128 176 178 L 176 222 Q 176 252 146 252 Q 176 252 176 282 L 176 326 Q 176 376 226 376"/>
+    <path d="M 286 128 Q 336 128 336 178 L 336 222 Q 336 252 366 252 Q 336 252 336 282 L 336 326 Q 336 376 286 376"/>
+  </g>
+
+  <!-- 七维：六灰一强调 -->
+  <g fill="#9A958E">
     <circle cx="184" cy="452" r="6.5"/>
     <circle cx="208" cy="452" r="6.5"/>
     <circle cx="232" cy="452" r="6.5"/>
@@ -24,5 +74,7 @@
     <circle cx="304" cy="452" r="6.5"/>
     <circle cx="328" cy="452" r="6.5"/>
   </g>
-  <circle cx="256" cy="452" r="6.5" fill="#F59E0B"/>
+  <g filter="url(#liftSm)">
+    <circle cx="256" cy="452" r="6.5" fill="#B5704A"/>
+  </g>
 </svg>
