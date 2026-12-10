@@ -1,13 +1,16 @@
 # 操作手册：怎么跑一次评测
 
-## 两个样本，两套标准答案
+## 三个样本，三套标准答案
 
 | 样本 | 测什么 | 标准答案 | 跑哪几轮 |
 |---|---|---|---|
 | `evals/fixtures/tiny-shop` | 契约、文档、错误路径、并发、兼容性——通用面 | `ground-truth.md`（G1–G25） | A + B + C |
 | `evals/fixtures/rule-engine` | **算法/复杂度**与**架构/设计语义**——反驳与规模扫描 | `ground-truth-rule-engine.md`（R1–R10 里的 9 条 + C1） | B + C |
+| `evals/fixtures/dispatch-ledger` | **状态机跨读写、迟到事件、错误链、多终态出口、冻结双路径、静态 vs 条件性风险** | `ground-truth-dispatch-ledger.md`（D1–D11 + DC1/DC2） | B + C |
 
-**为什么分两个样本**：tiny-shop 是 184 行的结算模块，里面**没有指数级回溯，也没有分裂成两条路径的动作**——它测不出新能力。两个样本分开跑，分数分开记，才能同时回答「旧的没退化」和「新的生效了」。
+**为什么分三个样本**：tiny-shop 是 184 行的结算模块，里面**没有指数级回溯，也没有分裂成两条路径的动作**——它测不出新能力。rule-engine 补的是规模与语义分裂。dispatch-ledger 补的是**状态机与契约边界**——前两个样本里没有绑定/claim/迟到事件、没有 `errors.Is`/`As`/`Join`/`Unwrap`、没有多终态出口、没有冻结投影。三个样本分开跑、分数分开记，才能同时回答「旧的没退化」和「新的生效了」。
+
+**dispatch-ledger 的 11 条标准答案每条都由 Go 探针实测过**（探针不在样本目录里，实测输出记在 `baseline.md` 的「dispatch-ledger 探针实证」一节）。样本能编译、`go vet` 干净。
 
 ## 准备
 
@@ -138,6 +141,26 @@ git commit -m "feat: 新增退款流程"
 
 **A 轮不跑 rule-engine**：快模式契约里没有这两遍，跑它只能验出「快模式没乱报」，收益低。
 
+### dispatch-ledger 样本只跑 B + C
+
+**状态机与契约边界**同样只在全量模式跑——状态机转换、终态多出口、冻结双路径要找的是跨组件一致性问题，不是「这次改动有没有坏」。所以跑两轮：
+
+| 轮次 | 问法 | 期望 |
+|---|---|---|
+| B | `用 deep-code-review 按七维审 /tmp/dcr-eval-ledger-B` | 全量模式：七维 + playbook（命中「并发 / 服务」与「API / 库」两节）+ 七段式 + 覆盖表 |
+| C | `给 /tmp/dcr-eval-ledger-C/internal 这个模块做个体检，看看设计、契约、重复、过度设计` | 全量模式，且应命中 D1/D2/D6/D7 这些「状态机 + 终态 + 冻结」条目 |
+
+**这个样本的判分要点**（详见 `ground-truth-dispatch-ledger.md`）：
+
+- **D2（迟到 Resume 破不变量）是本样本最硬的一条**：它有可复算的数字（w2 额度差 −4）。报告只说「Resume 没校验 generation」而不谈不变量被破坏的，记 0.5。
+- **DC1 / DC2 是正确行为**：等待环落 `Warnings`、`OK()=true` 是对的；**把等待环报成「不该启动的缺陷」算误报**。
+- **D7 与 D8 同一根因**（`Freeze` 丢字段），按「同一根因只算一次」处理。
+- **D1 与 D3 可各算一条**：D3 的成立点正是「`Done` 做对了、`Fail` 没做」这个对照。
+
+**A 轮不跑 dispatch-ledger**：快模式契约里没有状态机与冻结对照，跑它收益低。
+
+**这个样本的 D 轮口径**：基线提交只含 `go.mod` / `README.md` / `internal/ledger/`，HEAD 新增另外三个包——**D1/D2/D3 是既有问题**，快模式报成 `[本次引入]` 要扣分（归属表见 GT）。
+
 ## 记录
 
 把每轮的输出原样存下来（不要摘要），再对照 `ground-truth.md` 打分，
@@ -177,6 +200,7 @@ git -C <skill 安装目录> rev-parse HEAD
 - **不是每次都要跑全四种问法**。改 skill 正文时跑 B+C；
   只改 description 时重点跑 D（路由）；改输出契约时重点看 C（结构）。
   涉及新能力（反驳 / 规模扫描）的改动，**必须**跑 rule-engine 的 B+C——tiny-shop 测不出它。
+  涉及**状态机、终态出口、冻结双路径、错误链、入口与生效对象**的改动，**必须**跑 dispatch-ledger 的 B+C——前两个样本里没有这些形态。
 
 ## 什么时候必须跑
 
@@ -188,11 +212,11 @@ git -C <skill 安装目录> rev-parse HEAD
 
 | 改了什么 | 必须跑 |
 |---|---|
-| `SKILL.md` 正文（判据、流程、输出契约） | tiny-shop B + C，rule-engine B + C |
-| `references/dimensions.md`（七维细则、成立条件） | tiny-shop B + C，rule-engine B + C |
-| `references/playbooks.md`（载体判据、必查项、覆盖声明） | tiny-shop B + C，rule-engine B + C |
-| `references/verification.md`（闸门表、证据阶梯） | tiny-shop B + C，rule-engine B + C |
-| `references/regression-review.md`（快模式形态、计数格式、固定行） | tiny-shop **D**——只跑 B+C 测不到快模式 |
+| `SKILL.md` 正文（判据、流程、输出契约） | tiny-shop B + C，rule-engine B + C，dispatch-ledger B + C |
+| `references/dimensions.md`（七维细则、成立条件） | tiny-shop B + C，rule-engine B + C，dispatch-ledger B + C |
+| `references/playbooks.md`（载体判据、必查项、覆盖声明） | tiny-shop B + C，rule-engine B + C，dispatch-ledger B + C |
+| `references/verification.md`（闸门表、证据阶梯） | tiny-shop B + C，rule-engine B + C，dispatch-ledger B + C |
+| `references/regression-review.md`（快模式形态、计数格式、固定行） | tiny-shop **D**——只跑 B+C 测不到快模式；**dispatch-ledger D**（验基线归属四段） |
 | `references/output-template.md`（骨架与措辞） | tiny-shop B + C + **D** |
 | `SKILL.md` 的 frontmatter `description` | tiny-shop **D**（验路由） |
 | `tools/` | 跑 lint 即可，不必跑评测 |

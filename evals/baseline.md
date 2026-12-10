@@ -947,3 +947,155 @@ raw = 18.5 + 12.0 + 4.579×25 + 19.1 = **164.075 ≈ 164.07**（与原记录相�
 ## 如果要真正验证「提升」
 
 需要至少：同问法跑 3–5 轮取均值与区间；把「命中」按缺陷类型拆开（常识型 vs 判据型）分别统计；对每轮做双评一致性检验。现有 6 轮数据只够支撑上面那两条一致差异，不够支撑「能力提升」的结论。
+
+---
+
+# dispatch-ledger 探针实证
+
+本文件是 `evals/ground-truth-dispatch-ledger.md` 引用的探针实证节。
+
+**为什么要有这一节**：dispatch-ledger 的 11 条标准答案每一条都由 `go test` 探针跑出实测数字，
+不是读代码推的。探针文件**不在样本目录里**（它含答案，留在样本里等于把答案喂给被测模型），
+所以实测输出记在这里，供复核者按引用查证。
+
+**环境**：Windows 11 / go1.26.10 windows/amd64。探针在仓外副本
+（`%LOCALAPPDATA%\Temp-dcr-archive\probe-dl\copy`）里跑，样本目录本身不含任何 `_test.go`。
+
+## 样本能编译
+
+```
+go build ./...   exit 0
+go vet ./...     exit 0
+```
+
+样本是**能编译、vet 干净**的——评测样本里不该有编译不过的代码。
+
+## D1 · Fail 释放额度却没清 Worker
+
+```
+[A 绑定后] 任务 t1: State="Bound"  Worker="w1" Claimed=4 Gen=1
+[A 绑定后] 额度: w1=6 w2=0
+[A Fail后] 任务 t1: State="Pending" Worker="w1" Claimed=0 Gen=2
+[A Fail后] 额度: w1=10 w2=0
+[A Fail后] 不变量: ok=true 全部守恒
+[A Sweep] 绑定数=0（t1 是 Pending、额度够，却没被重绑）
+[A Sweep后] 任务 t1: State="Pending" Worker="w1" Claimed=0 Gen=2
+[A 结论] t1 停在 Pending 且 Worker 仍指向 w1：额度已归还，任务却不再被分发
+```
+
+**关键读数**：`Fail` 后额度回到 10（守恒成立），但 `Worker` 仍是 `"w1"`，
+`Sweep` 绑定数 = **0**——任务永久卡在 Pending。
+
+## D2 · 迟到 Resume 覆盖新绑定，不变量被破坏
+
+```
+[C 绑w1后]     任务 t1: State="Bound" Worker="w1" Claimed=4 Gen=1   额度: w1=6  w2=10
+[C 重绑w2后]   任务 t1: State="Bound" Worker="w2" Claimed=4 Gen=3   额度: w1=10 w2=6
+[C 重绑w2后] 不变量: ok=true 全部守恒
+[C 迟到Resume后] 任务 t1: State="Bound" Worker="w1" Claimed=4 Gen=1 额度: w1=6  w2=6
+[C 迟到Resume后] 不变量: ok=false worker w2 初始=10，当前 剩余(6)+名下Claimed=6，差 -4
+```
+
+**关键读数**：迟到 `Resume` 收下 `gen=1`（账本已到 Gen=3），任务被改回 `Worker="w1"`，
+**w2 的额度被扣却无人使用**——不变量核对差 **−4**。这是本样本里最硬的一条。
+
+## D3 · Done 与 Fail 两个出口不一致
+
+```
+[B 绑定后]  t1: Worker="w1" Claimed=4 Gen=1    t2: Worker="w1" Claimed=4 Gen=1
+[B Sweep] 绑定数=1（只有 t1 被重绑，t2 被跳过）
+[B Sweep后] t1: State="Bound" Worker="w2" Gen=3   t2: State="Pending" Worker="w1" Gen=2
+```
+
+**关键读数**：同一状态机，`Done` 后的 t1 能重新分发，`Fail` 后的 t2 永久卡住。
+
+## D4 / D5 · 错误链丢 Unwrap + Describe 恒 nil 分支
+
+```
+[D 错误链] errors.As(s.Err, &scf) = false
+[D 错误链]   取不到 —— 但错误文本里明明写着 "nested outer: checkpoint scope inner-scope failed: root cause"
+[D 错误链] Relay 单层时 errors.As = true（对照）
+[D 错误链] Classify(内部分类) = "unknown"
+[D 错误链] Describe(外部消费) = "nested outer: checkpoint scope inner-scope failed: root cause"
+```
+
+**关键读数**：嵌套后 `errors.As` = **false**（丢了 Unwrap），单层 `Relay` 时 = **true**（对照成立）。
+同一 Signal 两个入口给出不同答案：内部 `"unknown"`、外部返回错误文本。
+
+## D6 · 三个终态出口三种答案
+
+```
+[E 终态] 自定义 cause = caller-supplied cause
+[E 终态] Wait()     = caller-supplied cause
+[E 终态] Err()      = <nil>
+[E 终态] Snapshot() = context canceled
+[E 终态] Wait() 保留了 cause: true（errors.Is(waitErr, custom)=true）
+[E 终态] Snapshot() 保留了 cause: false
+[E 终态] 普通取消对照：Wait()=context canceled Err()=<nil> Snapshot()=context canceled
+```
+
+**关键读数**：同一个自定义 cause，`Wait()` 保留、`Err()` 给 nil、`Snapshot()` 丢 cause。
+
+## D7 / D8 · 冻结投影丢受管流
+
+```
+[F 冻结] 首次 Validate（开放）: OK=true
+[F 冻结]   Warnings = [node "b" consumes a managed stream (managed://platform); its declared buffer may not apply]
+[F 冻结] 冻结后首次 Validate: OK=true  Warnings = []
+[F 冻结]   冻结投影里的节点: [{ID:a Stream: Managed:false Buffer:8} {ID:b Stream: Managed:false Buffer:8} {ID:c Stream: Managed:false Buffer:8}]
+[F 冻结] 对比：开放 1 条告警 vs 冻结 0 条告警
+
+[F2 挂载] 两处挂载后开放 Validate: Warnings=[node "left/m" ... node "right/m" ...]
+[F2 挂载] 冻结后 Validate: Warnings=[]
+[F2 挂载] 结论：两处挂载的受管流告警一起丢（开放 2 条 -> 冻结 0 条）
+```
+
+**关键读数**：投影里的节点 `Stream` 为空、`Managed:false`——`Freeze` 只保留 `ID` 与 `Buffer`。
+开放 1 条 → 冻结 0 条；多处挂载开放 2 条 → 冻结 0 条。
+
+## D9 / D10 / D11 · 入口、错误映射与校验器
+
+```
+[I 入口] 真实入口（省略 worker）: HTTP 400  body="worker required\n"
+[I 入口] 直接调用 Bind(t1, "", 1): err=bind t1 to : ledger: worker has no capacity
+[I 入口] 真实入口（带 worker）: HTTP 200
+[I 入口] 容量不足经真实入口: HTTP 500  body="bind t2 to w1: ledger: worker has no capacity\n"
+
+[J 校验] worker 省略        ValidateTask err=bound task requires worker
+[J 校验] worker 显式空串     ValidateTask err=bound task requires worker
+[J 校验] state 为空         ValidateTask err=state required
+[J 校验] id 为空           ValidateTask err=id required
+
+[K 聚合] 三个字段同时无效: err=id required
+[K 聚合] 单字段无效: err=bound task requires worker
+```
+
+**关键读数**：`ErrNoCapacity`（客户端可纠正）经真实入口映射成 **500**；
+`ValidateTask` 与 `HandleBind` 是两套规则；多字段无效只返回第一个。
+
+## DC1 / DC2 · 正确行为（不该报）
+
+```
+[G 环] Errors=[] -> OK()=true
+[G 环] Warnings=[node "a" has zero buffer node "b" has zero buffer wait cycle: [a b a]]
+[G 环] 对照（边指向不存在的节点）: Errors=[edge to unknown node "ghost"] OK()=false
+
+[H 输入] 空输入（无节点）       OK=true  Errors=[] Warnings=[]
+[H 输入] 缓冲内输入（有缓冲）     OK=true  Errors=[] Warnings=[]
+[H 输入] 背压输入（零缓冲）      OK=true  Errors=[] Warnings=[node "a" has zero buffer]
+```
+
+**关键读数**：等待环落 `Warnings` 且 `OK()=true`（允许启动）；真正的静态必错落 `Errors` 且
+`OK()=false`（阻止启动）。**分级是对的**——把等待环报成「不该启动的缺陷」算误报。
+
+## 设计过程中修掉的两处
+
+记录下来是因为它们影响标准答案的可信度：
+
+1. **`signal.go` 最初编译不过**：`context.WithCancelCause` 返回 `CancelCauseFunc`，
+   与声明的 `CancelFunc` 类型不匹配。样本必须能编译——已改写成 `Execution` 类型，
+   并把「终态多出口丢 cause」这条缺陷落在 `Wait` / `Err` / `Snapshot` 三个出口上。
+2. **探针 C 的结论最初是错的**：第一版样本里 `Fail` 没清 `Worker`，所以 `Sweep` 根本没重绑，
+   `Resume` 只是覆盖同一个 worker——探针注释里写的「两个 worker 各占一份」是臆断。
+   加入正确清空绑定的 `Done` 出口后，「两个出口不一致」（D3）与「迟到事件覆盖新绑定」（D2）
+   才成为可达路径，实测也才真的破不变量。
