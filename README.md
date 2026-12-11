@@ -14,10 +14,6 @@
   <a href="https://github.com/velapulse/deep-code-review/releases"><img src="https://img.shields.io/github/v/release/velapulse/deep-code-review?style=flat-square" alt="Release"></a>
   <a href="https://github.com/velapulse/deep-code-review/actions/workflows/ci.yml"><img src="https://github.com/velapulse/deep-code-review/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/velapulse/deep-code-review/stargazers"><img src="https://img.shields.io/github/stars/velapulse/deep-code-review?style=flat-square" alt="Stars"></a>
-  <a href="https://github.com/velapulse/deep-code-review/issues"><img src="https://img.shields.io/github/issues/velapulse/deep-code-review?style=flat-square" alt="Issues"></a>
-  <img src="https://img.shields.io/badge/dimensions-7-2dd4bf?style=flat-square" alt="7 dimensions">
-  <img src="https://img.shields.io/badge/playbooks-5-f59e0b?style=flat-square" alt="5 playbooks">
-  <img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square" alt="PRs welcome">
 </p>
 
 > An evidence-driven, multi-dimensional code review skill. Seven review dimensions, falsification
