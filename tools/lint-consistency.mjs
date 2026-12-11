@@ -3225,7 +3225,7 @@ function parsePlaybookSections(pb) {
     const six = (rubric.match(/1[–-]6/g) ?? []).length;
     let bad = 0;
     if (five > 0) {
-      fail(`evals/rubric.md 仍有 ${five} 处「1–5」——证据强度有 6 级（只有 D 轮可达），区间写法必须统一成 1–6`);
+      fail(`evals/rubric.md 仍有 ${five} 处「1–5」——证据强度有 6 级（只有快模式轮可达），区间写法必须统一成 1–6`);
       bad += 1;
     }
     if (six < 3) {
