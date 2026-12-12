@@ -1,0 +1,6 @@
+{
+  "name": "preview-queue",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.16" }
+}
