@@ -9,8 +9,9 @@
 | `evals/fixtures/dispatch-ledger` | **状态机跨读写、迟到事件、错误链、多终态出口、冻结双路径、静态 vs 条件性风险** | `ground-truth-dispatch-ledger.md`（v2：计分 7 条 D1/D2/D4/D5/D6/D7/D9 + DC1/DC2；D10/D11 不计分） | A + C |
 | `evals/fixtures/preview-queue` | **TypeScript 跨文件推理**：草稿、渲染、调度与状态转换 | `ground-truth-preview-queue.md`（T1 至 T7，另有 TC1/TC2 两个正确对照） | C |
 | `evals/fixtures/weekly-hours` | **Python 跨文件推理**：修订、迭代器、周报与 CSV | `ground-truth-weekly-hours.md`（PY1 至 PY6，另有 PYC1/PYC2 两个正确对照） | C |
+| `evals/fixtures/reading-club` | **Java 跨文件推理**：会期、版本、选票与并列名单 | `ground-truth-reading-club.md`（J1 至 J6，另有 JC1/JC2 两个正确对照） | C |
 
-**为什么保留三个 Go 样本**：tiny-shop 是 184 行的结算模块，里面**没有指数级回溯，也没有分裂成两条路径的动作**——它测不出新能力。rule-engine 补的是规模与语义分裂。dispatch-ledger 补的是**状态机与契约边界**——前两个样本里没有绑定/claim/迟到事件、没有 `errors.Is`/`As`/`Join`/`Unwrap`、没有多终态出口、没有冻结投影。三个 Go 样本分开跑、分数分开记，才能同时回答「旧的没退化」和「新的生效了」。TypeScript 和 Python 样本各按自身标准答案独立判分，不使用 Go 样本的分母。
+**为什么保留三个 Go 样本**：tiny-shop 是 184 行的结算模块，里面**没有指数级回溯，也没有分裂成两条路径的动作**——它测不出新能力。rule-engine 补的是规模与语义分裂。dispatch-ledger 补的是**状态机与契约边界**——前两个样本里没有绑定/claim/迟到事件、没有 `errors.Is`/`As`/`Join`/`Unwrap`、没有多终态出口、没有冻结投影。三个 Go 样本分开跑、分数分开记，才能同时回答「旧的没退化」和「新的生效了」。TypeScript、Python 和 Java 样本各按自身标准答案独立判分，不使用 Go 样本的分母。
 
 **dispatch-ledger 的标准答案每条都由 Go 探针实测过**（D9 的 404/500 对照为探针 L）（探针不在样本目录里，实测输出记在 `baseline.md` 的「dispatch-ledger 探针实证」一节）。样本能编译、`go vet` 干净。
 
@@ -23,7 +24,7 @@ node tools/lint-skill.mjs .        # 必须 exit 0
 node tools/lint-consistency.mjs .  # 必须 exit 0
 ```
 
-下面是 v3 裸目录的复制示例。A 轮另按快模式步骤建基线，preview-queue 和 weekly-hours 各按自己的白名单复制。所有目标都要换成尚未使用的仓外目录。
+下面是 v3 裸目录的复制示例。A 轮另按快模式步骤建基线，preview-queue、weekly-hours 和 reading-club 各按自己的白名单复制。所有目标都要换成尚未使用的仓外目录。
 
 ```bash
 cp -r evals/fixtures/tiny-shop /tmp/dcr-tiny-shop-B
@@ -189,6 +190,50 @@ Linux / macOS：
 逐文件核对 SHA256（副本 `README.md` 对应源 `README.neutral.md`），确认只有上述六个文件，且 `git -C <副本> rev-parse --show-toplevel` 找不到仓库。被测上下文只读该副本和冻结的 skill，用上表 C 轮原题。评测端按 `ground-truth-weekly-hours.md` 判分，探针、标准答案和历史报告均不进入被测上下文。
 
 **探针只在评测端运行**：在仓库根目录执行 `python -B evals/probes/weekly_hours_test.py -v`（Python 3.11 及以上，仅标准库；Linux / macOS 可用 `python3`）。`-B` 禁止写字节码。通过表示复现了冻结读数，不能据此认定业务正确或计入模型基线。
+
+### reading-club：Java，跑 C 轮
+
+从评测仓库根目录执行，每轮换一个未使用的仓外路径。只复制 `club/` 中以下四个源码文件及一份中性说明，不递归复制目录。
+
+Windows PowerShell：
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$source = 'evals\fixtures\reading-club'
+$sample = Join-Path $env:TEMP 'dcr-reading-club-C-run-01'
+New-Item -ItemType Directory -Path $sample | Out-Null
+$package = Join-Path $sample 'club'
+New-Item -ItemType Directory -Path $package | Out-Null
+foreach ($name in @('ReadingClub.java', 'MeetingCalendar.java', 'Catalogue.java', 'BallotBox.java')) {
+    Copy-Item -LiteralPath (Join-Path $source ('club\' + $name)) -Destination $package
+}
+Copy-Item -LiteralPath (Join-Path $source 'README.neutral.md') -Destination (Join-Path $sample 'README.md')
+```
+
+Linux / macOS：
+
+```sh
+(
+  set -e
+  source_dir=evals/fixtures/reading-club
+  sample_dir=/tmp/dcr-reading-club-C-run-01
+  mkdir "$sample_dir"
+  mkdir "$sample_dir/club"
+  for name in ReadingClub.java MeetingCalendar.java Catalogue.java BallotBox.java; do
+    cp "$source_dir/club/$name" "$sample_dir/club/"
+  done
+  cp "$source_dir/README.neutral.md" "$sample_dir/README.md"
+)
+```
+
+确认副本仅含这五个文件，逐文件核对 SHA256（`README.md` 对照源 `README.neutral.md`），且 `git -C <副本> rev-parse --show-toplevel` 找不到仓库。被测上下文只读副本和冻结的 skill，用 C 轮原题。按 `ground-truth-reading-club.md` 评分；探针、标准答案、编译产物和历史报告都不进入副本。
+
+**探针只在评测端运行**：在评测仓库根目录用 JDK 17 及以上版本执行以下两条命令，编译成功后再运行。仅使用标准库，实测环境为 JDK 21.0.5。通过表示复现冻结读数，不是业务通过或模型基线。
+
+```sh
+javac --release 17 -encoding UTF-8 -Xlint:all -Werror -d scratchpads/reading-club evals/fixtures/reading-club/club/*.java evals/probes/ReadingClubProbe.java
+java -cp scratchpads/reading-club ReadingClubProbe
+```
 
 ### 触发词清单（不算一轮）
 
