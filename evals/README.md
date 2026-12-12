@@ -13,11 +13,14 @@
 | `fixtures/rule-engine/` | 同上，专门测**算法复杂度**与**架构/设计语义**——tiny-shop 里没有这两种形态，测不出来 |
 | `fixtures/dispatch-ledger/` | 同上，专门测**状态机跨读写、迟到事件、错误链、多终态出口、冻结双路径**——前两个样本里没有这些形态 |
 | `fixtures/preview-queue/` | TypeScript 通知预览队列，只生成本地文本，用来测跨文件推理与异步状态转换 |
+| `fixtures/weekly-hours/` | Python 工时周报，从计时记录的完整修订历史生成界面数据与 CSV |
 | `ground-truth.md` | tiny-shop 的标准答案：每个缺陷的位置、维度、级别、触发路径、可接受的变体，以及**不该报**的清单 |
 | `ground-truth-rule-engine.md` | rule-engine 的标准答案（`R×` 编号，与 tiny-shop 的 `G×` 互不干扰），带 v1 → v2 的校正记录 |
 | `ground-truth-dispatch-ledger.md` | dispatch-ledger 的标准答案（`D×` 编号），**每条都由 Go 探针实测过** |
 | `ground-truth-preview-queue.md` | preview-queue 的标准答案（T1 至 T7），包含实际读数、正确对照以及修法双锚点 |
+| `ground-truth-weekly-hours.md` | weekly-hours 的标准答案（PY1 至 PY6），含两项正确对照、探针读数和修法双锚点 |
 | `probes/preview-queue.test.mjs` | preview-queue 的评测端探针；不进入被审副本 |
+| `probes/weekly_hours_test.py` | weekly-hours 的评测端探针；不进入被审副本 |
 | `rubric.md` | 评分表；v3 新增独立的修法质量评分与成本记录 |
 | `runbook.md` | 怎么跑、跑哪几种问法、什么时候必须跑 |
 | `baseline.md` | 历次评测的基线分数，**追加**不覆盖；每轮都记着当时的标准答案口径 |
@@ -32,10 +35,11 @@
 | `rule-engine` | 算法复杂度、语义分裂、跨层形状——**新能力面** | C |
 | `dispatch-ledger` | 状态机、终态出口、冻结双路径、错误链、入口与生效对象——**契约边界面** | A + C |
 | `preview-queue` | TypeScript 缺省值与可变数据、Promise 拒绝、时序、取消和重试 | C |
+| `weekly-hours` | Python 一次性迭代器、修订与分组顺序、UTC 日期、取整与闭包 | C |
 
 **为什么保留三个 Go 样本**：tiny-shop 是 184 行的结算模块，里面没有指数级回溯、没有分裂成两条路径的动作，
 **也没有绑定/claim/迟到事件、没有 `errors.Is`/`As`/`Join`/`Unwrap`、没有多终态出口、没有冻结投影**。
-只跑它就分不清「新能力生效了」和「模型本来就会」。TypeScript 样本另测这些审查方法能否迁移到另一套语言语义，分数按样本单独记录。
+只跑它就分不清「新能力生效了」和「模型本来就会」。TypeScript 和 Python 样本另测这些审查方法能否迁移到其他语言，分数按样本单独记录。
 
 ### 样本规模
 
@@ -48,6 +52,7 @@
 | `fixtures/rule-engine/` | 377 行 | Go |
 | `fixtures/dispatch-ledger/` | 571 行 | Go |
 | `fixtures/preview-queue/` | 187 行 | TypeScript |
+| `fixtures/weekly-hours/` | 161 行 | Python |
 
 ## 样本为什么长这样
 
@@ -100,7 +105,7 @@ CI 只做静态校验（换行符 + skill lint）。评测是人工触发的纪�
 
 **当前口径是 v3**（issue #35）：pass-6 / pass-8 / pass-9 三次复测的结论一致——规则改进提升了表述规范，没有提升审查能力，且 pass-9 已到天花板（6.5–7.0 / 7）。v3 把计分轮改为 A 快模式 / B 无基线全量 / C 全量（旧 B、C 合并），新增修法质量与成本记录、弱模型对照、每格 3 轮；轮次对照见 `runbook.md`「v3 轮次」与 `rubric.md` 第九节。**pass-9 及以前均为旧口径**，不与 v3 比较。
 
-preview-queue 已有可重跑的探针读数，但尚未建立模型基线；v3 的难度与模型差异仍需按新口径实测。
+preview-queue 和 weekly-hours 已有可重跑的探针读数，但尚未建立模型基线；v3 的难度与模型差异仍需按新口径实测。
 
 以下为旧口径记录。**pass-6 口径**（冻结提交 `4c30903`）：6 轮实测，**只有 2 轮通过放行门槛**
 （rule-b / rule-c，都是 rule-engine 样本）；tiny-shop 四轮的命中率稳定停在 63% 左右，距 70% 门槛仍有缺口。
