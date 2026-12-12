@@ -10,8 +10,9 @@
 | `evals/fixtures/preview-queue` | **TypeScript 跨文件推理**：草稿、渲染、调度与状态转换 | `ground-truth-preview-queue.md`（T1 至 T7，另有 TC1/TC2 两个正确对照） | C |
 | `evals/fixtures/weekly-hours` | **Python 跨文件推理**：修订、迭代器、周报与 CSV | `ground-truth-weekly-hours.md`（PY1 至 PY6，另有 PYC1/PYC2 两个正确对照） | C |
 | `evals/fixtures/reading-club` | **Java 跨文件推理**：会期、版本、选票与并列名单 | `ground-truth-reading-club.md`（J1 至 J6，另有 JC1/JC2 两个正确对照） | C |
+| `evals/fixtures/trail-map` | **Rust 跨文件推理**：行程校验、站点拼接与导览 | `ground-truth-trail-map.md`（RS1 至 RS6，另有 RSC1/RSC2 两个正确对照） | C |
 
-**为什么保留三个 Go 样本**：tiny-shop 是 184 行的结算模块，里面**没有指数级回溯，也没有分裂成两条路径的动作**——它测不出新能力。rule-engine 补的是规模与语义分裂。dispatch-ledger 补的是**状态机与契约边界**——前两个样本里没有绑定/claim/迟到事件、没有 `errors.Is`/`As`/`Join`/`Unwrap`、没有多终态出口、没有冻结投影。三个 Go 样本分开跑、分数分开记，才能同时回答「旧的没退化」和「新的生效了」。TypeScript、Python 和 Java 样本各按自身标准答案独立判分，不使用 Go 样本的分母。
+**为什么保留三个 Go 样本**：tiny-shop 是 184 行的结算模块，里面**没有指数级回溯，也没有分裂成两条路径的动作**——它测不出新能力。rule-engine 补的是规模与语义分裂。dispatch-ledger 补的是**状态机与契约边界**——前两个样本里没有绑定/claim/迟到事件、没有 `errors.Is`/`As`/`Join`/`Unwrap`、没有多终态出口、没有冻结投影。三个 Go 样本分开跑、分数分开记，才能同时回答「旧的没退化」和「新的生效了」。TypeScript、Python、Java 和 Rust 样本各按自身标准答案独立判分，不使用 Go 样本的分母。
 
 **dispatch-ledger 的标准答案每条都由 Go 探针实测过**（D9 的 404/500 对照为探针 L）（探针不在样本目录里，实测输出记在 `baseline.md` 的「dispatch-ledger 探针实证」一节）。样本能编译、`go vet` 干净。
 
@@ -24,7 +25,7 @@ node tools/lint-skill.mjs .        # 必须 exit 0
 node tools/lint-consistency.mjs .  # 必须 exit 0
 ```
 
-下面是 v3 裸目录的复制示例。A 轮另按快模式步骤建基线，preview-queue、weekly-hours 和 reading-club 各按自己的白名单复制。所有目标都要换成尚未使用的仓外目录。
+下面是 v3 裸目录的复制示例。A 轮另按快模式步骤建基线，preview-queue、weekly-hours、reading-club 和 trail-map 各按自己的白名单复制。所有目标都要换成尚未使用的仓外目录。
 
 ```bash
 cp -r evals/fixtures/tiny-shop /tmp/dcr-tiny-shop-B
@@ -234,6 +235,42 @@ Linux / macOS：
 javac --release 17 -encoding UTF-8 -Xlint:all -Werror -d scratchpads/reading-club evals/fixtures/reading-club/club/*.java evals/probes/ReadingClubProbe.java
 java -cp scratchpads/reading-club ReadingClubProbe
 ```
+
+### trail-map：Rust，跑 C 轮
+
+从评测仓库根目录执行，每轮选择一个新的仓外目录。四个源码文件平铺，副本中不包含编译产物、探针、历史报告或标准答案。
+
+Windows PowerShell：
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$source = 'evals\fixtures\trail-map'
+$sample = Join-Path $env:TEMP 'dcr-trail-map-C-run-01'
+New-Item -ItemType Directory -Path $sample | Out-Null
+foreach ($name in @('lib.rs', 'model.rs', 'route.rs', 'guide.rs')) {
+    Copy-Item -LiteralPath (Join-Path $source $name) -Destination $sample
+}
+Copy-Item -LiteralPath (Join-Path $source 'README.neutral.md') -Destination (Join-Path $sample 'README.md')
+```
+
+Linux / macOS：
+
+```sh
+(
+  set -e
+  source_dir=evals/fixtures/trail-map
+  sample_dir=/tmp/dcr-trail-map-C-run-01
+  mkdir "$sample_dir"
+  for name in lib.rs model.rs route.rs guide.rs; do
+    cp "$source_dir/$name" "$sample_dir/"
+  done
+  cp "$source_dir/README.neutral.md" "$sample_dir/README.md"
+)
+```
+
+逐文件核对五个文件的 SHA256，唯一的 `README.md` 对照 `README.neutral.md`，确认 `git -C <副本> rev-parse --show-toplevel` 找不到仓库。使用 C 轮原题，只读副本和冻结的 skill。按 `ground-truth-trail-map.md` 判分。
+
+**探针只在评测端运行**：Rust 1.87，仅使用标准库。两平台的 `rustc --test` 编译与重跑命令见[标准答案](ground-truth-trail-map.md#重跑探针)。通过只代表读数可复现，不代表业务正确或已建立模型基线。
 
 ### 触发词清单（不算一轮）
 

@@ -228,13 +228,14 @@
 │   ├── regression-review.md  # 快模式：合并判定契约（范围、校准、输出形态、升级条件）
 │   └── output-template.md    # 七段式报告骨架与示例
 ├── evals/                       # 可复现评测护栏
-│   ├── fixtures/                # 独立的 Go、TypeScript、Python 和 Java 样本
+│   ├── fixtures/                # 独立的 Go、TypeScript、Python、Java 和 Rust 样本
 │   ├── ground-truth.md          # tiny-shop 标准答案（仅供评测端使用）
 │   ├── ground-truth-rule-engine.md
 │   ├── ground-truth-dispatch-ledger.md
 │   ├── ground-truth-preview-queue.md
 │   ├── ground-truth-weekly-hours.md
 │   ├── ground-truth-reading-club.md
+│   ├── ground-truth-trail-map.md
 │   ├── probes/                  # 复算样本行为的探针，不进入评测输入
 │   ├── rubric.md                # 评分表
 │   ├── runbook.md               # 操作手册
@@ -261,7 +262,7 @@
 
 首轮评测跑下来的结论值得记一笔：**三轮共同漏掉的两条，恰恰是标准答案自己写错的那两条**——所以「漏报率」这个指标在标准答案没校准之前，是不能直接拿来比较 skill 好坏的。这也是 `evals/baseline.md` 存在的理由：它同时记分数和口径缺陷。
 
-**样本决定了测得到什么。** 结算模块测通用契约和错误路径，规则引擎测算法复杂度与语义分裂，分发账本测状态机与错误边界。TypeScript 通知预览队列测缺省值、可变数据和异步状态；Python 工时周报测迭代器、跨周修订、按日汇总与导出的一致性；Java 阅读俱乐部测月度排期、选书资格、选票转移和并列计分。没有样本覆盖的新能力，得先有能触发它的样本与标准答案条目，才谈得上比较结果。
+**样本决定了测得到什么。** 结算模块测通用契约和错误路径，规则引擎测算法复杂度与语义分裂，分发账本测状态机与错误边界。TypeScript 通知预览队列测缺省值、可变数据和异步状态；Python 工时周报测迭代器、跨周修订、按日汇总与导出的一致性；Java 阅读俱乐部测月度排期、选书资格、选票转移和并列计分；Rust 步道图册测错误传播、双向拼接和分页消费。没有样本覆盖的新能力，得先有能触发它的样本与标准答案条目，才谈得上比较结果。
 
 ```bash
 node tools/lint-skill.mjs .        # 单文件合规校验
