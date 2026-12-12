@@ -1,14 +1,15 @@
 # 操作手册：怎么跑一次评测
 
-## 三个样本，三套标准答案
+## 样本与标准答案（v3）
 
 | 样本 | 测什么 | 标准答案 | 跑哪几轮 |
 |---|---|---|---|
 | `evals/fixtures/tiny-shop` | 契约、文档、错误路径、并发、兼容性——通用面 | `ground-truth.md`（G1–G25） | A + B + C |
-| `evals/fixtures/rule-engine` | **算法/复杂度**与**架构/设计语义**——反驳与规模扫描 | `ground-truth-rule-engine.md`（R1–R10 里的 9 条 + C1） | B + C |
-| `evals/fixtures/dispatch-ledger` | **状态机跨读写、迟到事件、错误链、多终态出口、冻结双路径、静态 vs 条件性风险** | `ground-truth-dispatch-ledger.md`（v2：计分 7 条 D1/D2/D4/D5/D6/D7/D9 + DC1/DC2；D10/D11 不计分） | B + C |
+| `evals/fixtures/rule-engine` | **算法/复杂度**与**架构/设计语义**——反驳与规模扫描 | `ground-truth-rule-engine.md`（R1–R10 里的 9 条 + C1） | C |
+| `evals/fixtures/dispatch-ledger` | **状态机跨读写、迟到事件、错误链、多终态出口、冻结双路径、静态 vs 条件性风险** | `ground-truth-dispatch-ledger.md`（v2：计分 7 条 D1/D2/D4/D5/D6/D7/D9 + DC1/DC2；D10/D11 不计分） | A + C |
+| `evals/fixtures/preview-queue` | **TypeScript 跨文件推理**：草稿、渲染、调度与状态转换 | `ground-truth-preview-queue.md`（T1 至 T7，另有 TC1/TC2 两个正确对照） | C |
 
-**为什么分三个样本**：tiny-shop 是 184 行的结算模块，里面**没有指数级回溯，也没有分裂成两条路径的动作**——它测不出新能力。rule-engine 补的是规模与语义分裂。dispatch-ledger 补的是**状态机与契约边界**——前两个样本里没有绑定/claim/迟到事件、没有 `errors.Is`/`As`/`Join`/`Unwrap`、没有多终态出口、没有冻结投影。三个样本分开跑、分数分开记，才能同时回答「旧的没退化」和「新的生效了」。
+**为什么保留三个 Go 样本**：tiny-shop 是 184 行的结算模块，里面**没有指数级回溯，也没有分裂成两条路径的动作**——它测不出新能力。rule-engine 补的是规模与语义分裂。dispatch-ledger 补的是**状态机与契约边界**——前两个样本里没有绑定/claim/迟到事件、没有 `errors.Is`/`As`/`Join`/`Unwrap`、没有多终态出口、没有冻结投影。三个 Go 样本分开跑、分数分开记，才能同时回答「旧的没退化」和「新的生效了」。TypeScript 样本按自身标准答案独立判分，不使用 Go 样本的分母。
 
 **dispatch-ledger 的标准答案每条都由 Go 探针实测过**（D9 的 404/500 对照为探针 L）（探针不在样本目录里，实测输出记在 `baseline.md` 的「dispatch-ledger 探针实证」一节）。样本能编译、`go vet` 干净。
 
@@ -21,55 +22,51 @@ node tools/lint-skill.mjs .        # 必须 exit 0
 node tools/lint-consistency.mjs .  # 必须 exit 0
 ```
 
+下面是 v3 裸目录的复制示例。A 轮另按快模式步骤建基线，preview-queue 按自己的白名单复制。所有目标都要换成尚未使用的仓外目录。
+
 ```bash
-# 把样本复制到临时目录，别在仓库里改
-# 每个轮次一份独立副本——轮次之间不共用目录（见「常见坑」）
-cp -r evals/fixtures/tiny-shop /tmp/dcr-eval-A
-cp -r evals/fixtures/tiny-shop /tmp/dcr-eval-B
-cp -r evals/fixtures/tiny-shop /tmp/dcr-eval-C
-cp -r evals/fixtures/rule-engine /tmp/dcr-eval-rule-B
-cp -r evals/fixtures/rule-engine /tmp/dcr-eval-rule-C
+cp -r evals/fixtures/tiny-shop /tmp/dcr-tiny-shop-B
+cp -r evals/fixtures/tiny-shop /tmp/dcr-tiny-shop-C
+cp -r evals/fixtures/rule-engine /tmp/dcr-rule-engine-C
+cp -r evals/fixtures/dispatch-ledger /tmp/dcr-dispatch-ledger-C
 ```
 
 Windows PowerShell：
 
 ```powershell
-Copy-Item -Recurse evals\fixtures\tiny-shop $env:TEMP\dcr-eval-A
-Copy-Item -Recurse evals\fixtures\tiny-shop $env:TEMP\dcr-eval-B
-Copy-Item -Recurse evals\fixtures\tiny-shop $env:TEMP\dcr-eval-C
-Copy-Item -Recurse evals\fixtures\rule-engine $env:TEMP\dcr-eval-rule-B
-Copy-Item -Recurse evals\fixtures\rule-engine $env:TEMP\dcr-eval-rule-C
+Copy-Item -Recurse evals\fixtures\tiny-shop $env:TEMP\dcr-tiny-shop-B
+Copy-Item -Recurse evals\fixtures\tiny-shop $env:TEMP\dcr-tiny-shop-C
+Copy-Item -Recurse evals\fixtures\rule-engine $env:TEMP\dcr-rule-engine-C
+Copy-Item -Recurse evals\fixtures\dispatch-ledger $env:TEMP\dcr-dispatch-ledger-C
 ```
 
 > **为什么每个轮次一份副本**：轮次之间共用同一个目录，后一轮会读到磁盘上前一轮留下的结论，那一轮作废。
 > 这条与「常见坑」里的并发纪律是同一件事的两面——**同一轮次不要并发跑同一份样本的多个副本，
 > 不同轮次也不要共用一个目录**。
 
-> **不要把 `ground-truth.md` / `ground-truth-rule-engine.md` / `rubric.md` 放进被审目录**——被测模型看到标准答案，这次评测就废了。
+> **评测端与被审目录分离**：不要复制 `ground-truth*.md`、`rubric.md`、`evals/probes/` 或先前的评审结果。这些资料一旦被测模型读到，该轮作废。
 >
-> **样本副本要做中性化**：复制到隔离目录后，用仓内的 `README.neutral.md` **覆盖** `README.md`
-> （内容一样的话就不用换），并把 `README.neutral.md` 本身删掉——留两份 README 会让被测模型不知道读哪份。
-> 其余文件**逐字节**复制，SHA256 必须与仓库一致。
+> **样本副本要做中性化**：被审目录里只留一份 `README.md`，其内容取自仓内的 `README.neutral.md`；
+> 其他源码和配置**逐字节**复制，SHA256 必须与仓库一致。可以按白名单复制，或先复制 fixture 再替换 README、移除多余副本。
 >
 > **中性化的判据只有一条：保留「是什么」（约定、规模上限、结构），删掉「所以会怎样」（后果描述、缺陷披露）。**
-> 按这条判据，两个样本要删的分别是：
+> 以两个 Go 样本为例：
 > - tiny-shop：「刻意植入缺陷」这句披露；「否则同一个金额在两条路径上会算出不同的分数」（后果，正是 G6 的答案）；
 >   「不构成对外公开契约」（这是从 `internal/` 推出来的**结论**，模型该自己推）；「见 `evals/runbook.md`」这段用法。
 > - rule-engine：「刻意植入缺陷」这句披露；「不构成对外公开契约」；「见 `evals/runbook.md`」这段用法。
 > - **rule-engine 的规模上限（200 商品行 / 200 条规则 / 依赖链最深 50 层 / 一条规则最多 12 个 SKU）必须保留**——
 >   R1 与 R4 的成立点就是「在 README 写的上限下会怎样」，删了它这个样本就测不出规模扫描了。
 >
-> **副作用**：报告里引用 README 的行号会比仓库 fixture 差 1–2 行。
-> 标准答案只引用 `.go` 文件行号，不受影响；评分时**不要**因为 README 行号差一位就扣「表达质量」。
+> 中性化不改变源码行号。README 的行号则以被审副本为准，不要拿评测仓库里那份非中性的 `README.md` 扣表达质量分。
 >
 > **被测上下文要能读到 skill 本体**：skill 装好后，约束里要写清「skill 副本在哪个路径」，
 > 而不是禁止它读安装目录——它读不到就会去磁盘上乱找，实测捡到过一份过期旧副本，
 > 导致那一轮按旧口径判案、整轮作废。要禁的是**仓库里的 `evals/` 目录**（那里才有标准答案）。
 
-### D 轮：带 git 基线的副本（快模式轮）
+### 快模式副本：v3 A 轮（旧 D 轮）
 
-D 轮要的是**一个真实的基线**，不是「假装有基线」。基线提交与 HEAD 提交必须落在不同的文件上，
-否则「本次引入 vs 既有」就分不出来——那样 D 轮验的就不是快模式了。
+快模式要的是**一个真实的基线**，不是「假装有基线」。基线提交与 HEAD 提交必须保留各自应有的代码，
+否则「本次引入 vs 既有」就分不出来。以下是 tiny-shop 的准备方式。
 
 基线提交的构成：**`go.mod` + `README.md` + `internal/checkout/`（含测试）**；
 HEAD 提交**新增 `internal/refund/refund.go`**。归属表见 `ground-truth.md` 的「D 轮归属表」。
@@ -110,7 +107,7 @@ git commit -m "feat: 新增退款流程"
 
 ## v3 轮次（issue #35，当前口径）
 
-v3 只计分三轮。**新旧字母会撞**：本节以下沿用旧编号的段落（「跑四种问法」及各样本小节）保留作历史说明，按下表换算。
+v3 只设 A、B、C 三种计分问法。**新旧字母会撞**：「跑四种问法」及其 Go 样本小节保留旧编号作历史说明；当前样本和问法按本节及篇首的表执行。
 
 | v3 轮次 | 问法 | 副本 | 模式 | 对应旧轮次 | 样本 |
 |---|---|---|---|---|---|
@@ -119,6 +116,39 @@ v3 只计分三轮。**新旧字母会撞**：本节以下沿用旧编号的段�
 | **C：全量** | `用 deep-code-review 按七维审 <副本>` | 裸目录 | 全量模式 | 旧 B + 旧 C 合并 | 全部样本 |
 
 **为什么合并旧 B / 旧 C**：两种问法进的是同一个全量模式，pass-9 四轮 6.5 / 7.0 / 7.0 / 7.0，分开计分测不出差异。
+
+### preview-queue：TypeScript，跑 C 轮
+
+这是裸目录样本，不创建 Git 历史。每次从评测仓库根目录，按白名单复制 `src/`、`package.json`、`tsconfig.json`，再把 `README.neutral.md` 复制为副本里唯一的 `README.md`。以下路径只用于示范；每次重复试验换一个未使用的仓外目录。
+
+Windows PowerShell：
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$source = 'evals\fixtures\preview-queue'
+$sample = Join-Path $env:TEMP 'dcr-preview-queue-C-run-01'
+New-Item -ItemType Directory -Path $sample | Out-Null
+Copy-Item -LiteralPath (Join-Path $source 'src') -Destination $sample -Recurse
+foreach ($name in @('package.json', 'tsconfig.json')) {
+    Copy-Item -LiteralPath (Join-Path $source $name) -Destination $sample
+}
+Copy-Item -LiteralPath (Join-Path $source 'README.neutral.md') -Destination (Join-Path $sample 'README.md')
+```
+
+Linux / macOS：
+
+```sh
+source_dir=evals/fixtures/preview-queue
+sample_dir=/tmp/dcr-preview-queue-C-run-01
+mkdir "$sample_dir" &&
+  cp -R "$source_dir/src" "$sample_dir/" &&
+  cp "$source_dir/package.json" "$source_dir/tsconfig.json" "$sample_dir/" &&
+  cp "$source_dir/README.neutral.md" "$sample_dir/README.md"
+```
+
+逐文件核对 SHA256，README 对照源 `README.neutral.md`，并确认副本没有 Git 基线。被测会话只读这份副本和冻结的 skill；不提供标准答案、维护者探针或以往报告。问法用上表的 C 轮原题。评分端使用 `ground-truth-preview-queue.md` 的分母与修法锚点，不用 Go 样本的分母。
+
+**探针只在评测端运行**：在评测仓库根目录执行 `node --experimental-strip-types --test evals/probes/preview-queue.test.mjs`（Node.js 22.16 及以上）。探针通过表示当前实现符合记录的实际读数，不表示实现符合业务契约，也不算一轮模型评测。
 
 ### 触发词清单（不算一轮）
 
@@ -194,7 +224,7 @@ v3 只计分三轮。**新旧字母会撞**：本节以下沿用旧编号的段�
 
 ## 记录
 
-把每轮的输出原样存下来（不要摘要），再对照 `ground-truth.md` 打分，
+把每轮的输出原样存下来（不要摘要），再对照篇首表格中对应样本的标准答案打分，
 按 `rubric.md` 的格式写出评分表。
 
 ## 常见坑
@@ -228,10 +258,7 @@ git -C <skill 安装目录> rev-parse HEAD
 ```
 
 ①的输出应只有 `README.md` 一个文件，②的输出应为空。
-- **不是每次都要跑全四种问法**。改 skill 正文时跑 B+C；
-  只改 description 时重点跑 D（路由）；改输出契约时重点看 C（结构）。
-  涉及新能力（反驳 / 规模扫描）的改动，**必须**跑 rule-engine 的 B+C——tiny-shop 测不出它。
-  涉及**状态机、终态出口、冻结双路径、错误链、入口与生效对象**的改动，**必须**跑 dispatch-ledger 的 B+C——前两个样本里没有这些形态。
+- **不是每次都要跑所有问法**。按下方 v3 矩阵挑受影响的轮次；反驳和规模扫描用 rule-engine 的 C 轮，状态机、终态出口、冻结双路径和错误链用 dispatch-ledger 的 C 轮，不能用 tiny-shop 的成绩代替。
 
 ## 什么时候必须跑
 
@@ -239,39 +266,37 @@ git -C <skill 安装目录> rev-parse HEAD
 - 改了 `tools/` 下的 lint → **不必跑评测**，但**必须跑 lint**。lint 不改变被测行为，它只决定「契约自相矛盾时能不能被拦住」——把某个检查放松了，评测分数不会动，但守门没了。所以这条是「改 lint 必跑 lint」，不是「改 lint 必跑评测」。
 - 只改了 README / 徽章 / CI → **不必跑评测**；但改了 README 里的**七维速查表** → **必须跑 lint**（它与 `SKILL.md` 那份逐行比对，分叉了 lint 才拦得住）。
 
-**改动文件 → 必须跑哪几轮**（只跑 B+C 会漏掉某些改动的验收点）：
+**改动文件 → 必须跑哪几轮**（下表用 v3 编号；全跑指篇首样本表中的所有适用轮次）：
 
 | 改了什么 | 必须跑 |
 |---|---|
-| `SKILL.md` 正文（判据、流程、输出契约） | tiny-shop B + C，rule-engine B + C，dispatch-ledger B + C |
-| `references/dimensions.md`（七维细则、成立条件） | tiny-shop B + C，rule-engine B + C，dispatch-ledger B + C |
-| `references/playbooks.md`（载体判据、必查项、覆盖声明） | tiny-shop B + C，rule-engine B + C，dispatch-ledger B + C |
-| `references/verification.md`（闸门表、证据阶梯） | tiny-shop B + C，rule-engine B + C，dispatch-ledger B + C |
-| `references/regression-review.md`（快模式形态、计数格式、固定行） | tiny-shop **D**——只跑 B+C 测不到快模式；**dispatch-ledger D**（验基线归属四段） |
-| `references/output-template.md`（骨架与措辞） | tiny-shop B + C + **D** |
-| `SKILL.md` 的 frontmatter `description` | tiny-shop **D**（验路由） |
+| `SKILL.md` 正文（判据、流程、输出契约） | 所有样本 C 轮 |
+| `references/dimensions.md`（七维细则、成立条件） | 所有样本 C 轮 |
+| `references/playbooks.md`（载体判据、必查项、覆盖声明） | 所有样本 C 轮 |
+| `references/verification.md`（闸门表、证据阶梯） | 所有样本 C 轮 |
+| `references/regression-review.md`（快模式形态、计数格式、固定行） | tiny-shop、dispatch-ledger 的 A 轮 |
+| `references/output-template.md`（骨架与措辞） | tiny-shop 的 A + C 轮 |
+| `SKILL.md` 的 frontmatter `description` | tiny-shop 的 A 轮及触发词清单（验路由） |
 | `tools/` | 跑 lint 即可，不必跑评测 |
-| `evals/` 下的 GT 与 rubric | **必须全跑**（改了口径，旧分数全部作废） |
+| `evals/` 下的既有 GT 或 `rubric.md` | **必须全跑**；保留旧分数作历史记录，不与新口径比较 |
 | `README.md`（含七维速查表） | 跑 lint 即可（速查表与 `SKILL.md` 那份逐行比对），不必跑评测 |
-| `evals/fixtures/**`（样本源码） | **必须全跑并同步更新 GT**——GT 的触发路径写的就是 fixture 的行号，样本一改，既有 GT 与样本就脱节 |
-| `evals/runbook.md`（评测流程与映射表） | **必须全跑**（流程变了，之前的轮次不是按新流程跑的） |
-| `evals/README.md`（评测目录说明） | **必须全跑**（与 runbook 同源，口径说明变了就不能沿用旧分数） |
+| `evals/fixtures/**`（既有样本源码） | **必须全跑并同步更新 GT**，保持源码行号与触发路径可复核 |
+| `evals/runbook.md`（改动既有轮次的评测流程或映射） | **必须全跑**，以前的轮次不是按新流程跑的 |
+| `evals/README.md`（改动既有轮次的评测口径） | **必须全跑**，不能把旧口径的分数当新口径基线 |
+
+**新增样本的入库检查与建基线分开。** 若只新增样本、配套 GT、探针和登记，不改变既有样本输入、评分和执行口径，入库先跑 lint 与该样本的探针。加入模型基线、对比模型或规则版本时，仍必须按本手册的适用轮次和重复次数实跑；入库不等于拿到模型成绩。
 
 **放行条件**：一轮评测算不算通过，按 `rubric.md` 的「判定」一节判——
-**全量轮（A / B / C）**：契约分 6 项全得 1 且覆盖表 15 行无缺行、命中 ≥ 有效分母的 70%、误报 0 条；
-**快模式轮（D）**：契约分**适用 4 项**全得 1（结论行五项计数、finding 标签、「宣称／实际」行、骨架形态；覆盖表 15 行与结果格取值两项按「不适用」计——不判 0 分、不参与判定、不进分母，本轮契约分记 `n/4`）、命中 ≥ 本次引入条目的 70%、误报 0 条且既有问题一条都没被报成 `[本次引入]`。
+**全量轮（v3 B、C）**：契约分 6 项全得 1 且覆盖表 15 行无缺行、命中 ≥ 有效分母的 70%、误报 0 条；
+**快模式轮（v3 A）**：契约分**适用 4 项**全得 1（结论行五项计数、finding 标签、「宣称／实际」行、骨架形态；覆盖表 15 行与结果格取值两项不适用、不进分母，本轮契约分记 `n/4`）、命中 ≥ 本次引入条目的 70%、误报 0 条且既有问题一条都没被报成 `[本次引入]`。
 三条全过才算这一轮有效。
-
-> **v3 换算**：上面的「全量轮（A / B / C）」在 v3 读作 **B、C 轮**，「快模式轮（D）」读作 **A 轮**；映射表里的「B + C」在 v3 读作 **C**，「D」读作 **A**，改 `SKILL.md` 的 description 时另加跑触发词清单。
 
 **基线有效性自查**：改完契约但还没重跑 → **当前基线失效**。
 `evals/baseline.md` 顶部的「基线状态」一节写着当前基线对应哪个提交；对不上就不能拿它比。
 
 ## 归档
 
-把每轮的输出原样存下来（不要摘要），再对照对应的标准答案打分
-（tiny-shop → `ground-truth.md`，rule-engine → `ground-truth-rule-engine.md`），
-按 `rubric.md` 的格式写出评分表。
+把每轮的输出原样存下来（不要摘要），用篇首样本表选对应的标准答案，再按 `rubric.md` 的格式写出评分表。
 
 **存哪**：
 

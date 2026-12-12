@@ -3174,7 +3174,7 @@ function parsePlaybookSections(pb) {
   const gtRule = read('evals/ground-truth-rule-engine.md').join('\n');
   const base = read('evals/baseline.md').join('\n');
   const runbook = read('evals/runbook.md').join('\n');
-  const evalsReadme = read('evals/README.md').join('\n');
+  const evalsReadmeLines = read('evals/README.md');
   // 扫描清单：**从磁盘推导**（evals/ 下的全部 .md + 根 README.md）。
   // 手写名单会漏——evals/README.md、evals/runbook.md、evals/rubric.md 这几个文件
   // 此前都不在「满分 25」守卫的范围里，而它们同样会写这个数。
@@ -3459,16 +3459,23 @@ function parsePlaybookSections(pb) {
 
   // ---------- 51. 样本规模：唯一真相源、实测行数、各文件写法三者一致 ----------
   {
-    function goLines(rel) {
+    // 规模表选择语言，语言在这里映射为源码后缀。加同语言样本不改计数器；
+    // 加新语言只注册映射，不能让未知语言静默记成 0 行。
+    const sourceExtensions = new Map([
+      ['Go', '.go'],
+      ['TypeScript', '.ts'],
+    ]);
+
+    // 与 Go 样本沿用相同口径：递归统计源码（含测试）的物理行，末尾换行不另算一行。
+    function sourceLines(rel, extension) {
       let n = 0;
       const walk = (d) => {
         for (const e of readdirSync(d, { withFileTypes: true })) {
           const p = join(d, e.name);
           if (e.isDirectory()) walk(p);
-          else if (e.name.endsWith('.go')) {
+          else if (e.isFile() && e.name.endsWith(extension)) {
             const raw = readFileSync(p, 'utf8');
-            const parts = raw.split('\n');
-            n += parts.length - (raw.endsWith('\n') ? 1 : 0);
+            if (raw) n += raw.split('\n').length - (raw.endsWith('\n') ? 1 : 0);
           }
         }
       };
@@ -3488,21 +3495,35 @@ function parsePlaybookSections(pb) {
       fail('evals/fixtures 下没有任何样本目录——样本清单无从推导');
       bad += 1;
     }
-    // ---- 唯一真相源：evals/README.md 的样本规模表（样本名也从这张表推导）----
-    const canon = {};
-    for (const l of evalsReadme.split('\n')) {
-      const m = l.match(/`fixtures\/([^`/]+)\/`\s*\|\s*(\d+)\s*行/);
-      if (m) canon[m[1]] = Number(m[2]);
-    }
-    for (const sample of samples) {
-      if (canon[sample] === undefined) {
-        fail(`evals/README.md 的样本规模表里找不到 ${sample} 的行数`);
+    // 只认规模表中的登记；README 别处的示例不能补上漏填的表行。
+    const canon = new Map();
+    for (const l of section(evalsReadmeLines, /^### 样本规模\s*$/)) {
+      const row = l.match(/^\|\s*`fixtures\/([^`/]+)\/`\s*\|\s*(\d+)\s*行\s*\|\s*([^|]+?)\s*\|\s*$/);
+      if (!row) continue;
+      const [, sample, count, language] = row;
+      if (!samples.includes(sample) || canon.has(sample)) {
+        fail(`evals/README.md 的样本规模表里 ${sample} ${canon.has(sample) ? '重复登记' : '没有对应的 fixture 目录'}`);
         bad += 1;
         continue;
       }
-      const actual = goLines(`evals/fixtures/${sample}`);
-      if (actual !== canon[sample]) {
-        fail(`evals/README.md 写 ${sample} ${canon[sample]} 行，实测 ${actual} 行——样本改了但规模表没跟着改`);
+      canon.set(sample, { lines: Number(count), language });
+    }
+    for (const sample of samples) {
+      const size = canon.get(sample);
+      if (!size) {
+        fail(`evals/README.md 的样本规模表里找不到 ${sample} 的行数和语言`);
+        bad += 1;
+        continue;
+      }
+      const extension = sourceExtensions.get(size.language);
+      if (!extension) {
+        fail(`evals/README.md 的样本规模表里 ${sample} 使用了未登记的语言 ${size.language}`);
+        bad += 1;
+        continue;
+      }
+      const actual = sourceLines(`evals/fixtures/${sample}`, extension);
+      if (!actual || actual !== size.lines) {
+        fail(`evals/README.md 写 ${sample} ${size.lines} 行 ${size.language}，实测 ${actual} 行——检查样本语言和声明行数`);
         bad += 1;
       }
     }
@@ -3558,24 +3579,22 @@ function parsePlaybookSections(pb) {
       }
       return hits.sort((x, y) => x.at - y.at);
     };
+    const registeredSizes = [...canon.values()];
+    // 识别「N 行 TypeScript」之类的声明，语言名也来自源码后缀表。
+    const languageSuffix = new RegExp(`^\\s*(${[...sourceExtensions.keys()].join('|')})\\b`);
     let attributed = 0;
     const unattributed = [];
     for (const rel of scanFiles) {
       const lines = read(rel);
       const owner = ownerOf(rel, lines.join('\n'));
-      const canonValues = Object.values(canon).filter((v) => v !== undefined);
       for (const [li, l] of lines.entries()) {
         for (const m of l.matchAll(/(\d{2,4})\s*行/g)) {
           const num = Number(m[1]);
           const before = l.slice(0, m.index);
-          const after = l.slice(m.index);
-          // 这一句是不是在讲「样本有多大」：句子里有样本标记才算。
-          // （「README 上限 200 行」「覆盖表 15 行」这类不是规模自述，不进检查。）
+          const language = l.slice(m.index + m[0].length).match(languageSuffix)?.[1];
+          // 只有带语言或样本标记的行数才当作样本规模；业务规模和覆盖表不在此查。
           const window = before.slice(-40);
-          const marked =
-            /行\s*Go/.test(after) ||
-            /样本/.test(window) ||
-            samples.some((s) => window.includes(s));
+          const marked = language || /样本/.test(window) || samples.some((s) => window.includes(s));
           if (!marked) continue;
 
           // 归属判定：同行样本名 → 邻句唯一的样本名 → 文件级归属 → 未归属
@@ -3598,11 +3617,13 @@ function parsePlaybookSections(pb) {
           if (!sample && owner) sample = owner;
 
           if (!sample) {
-            // 认不出归属：只保证「取值是两个样本的实测行数之一」，不假装做过归属核对。
-            if (!canonValues.includes(num)) {
+            // 认不出归属：只对比登记的规模，不假装做过归属核对。
+            const compatible = registeredSizes.filter((size) => !language || size.language === language);
+            if (!compatible.some((size) => size.lines === num)) {
+              const counts = compatible.map((size) => size.lines).join(' / ') || '无';
               fail(
-                `${rel} 里样本规模写成「${num} 行」，但认不出是哪个样本，` +
-                  `取值也不在两个样本的实测行数（${canonValues.join(' / ')}）里 —— ${l.trim().slice(0, 50)}`,
+                `${rel} 里样本规模写成「${num} 行${language ? ` ${language}` : ''}」，但认不出是哪个样本，` +
+                  `与样本规模表的候选行数（${counts}）也不符 —— ${l.trim().slice(0, 50)}`,
               );
               bad += 1;
             } else {
@@ -3610,11 +3631,13 @@ function parsePlaybookSections(pb) {
             }
             continue;
           }
+          const size = canon.get(sample);
+          if (!size) continue; // 缺行已在前面报错，不能拿未登记的值做对账。
           attributed += 1;
-          if (canon[sample] !== num) {
+          if (size.lines !== num || (language && language !== size.language)) {
             fail(
-              `${rel} 里样本规模写成「${num} 行」，但这一句讲的是 ${sample}——` +
-                `唯一真相源（evals/README.md 的样本规模表）是 ${canon[sample]} 行 —— ${l.trim().slice(0, 50)}`,
+              `${rel} 里样本规模写成「${num} 行${language ? ` ${language}` : ''}」，但这一句讲的是 ${sample}——` +
+                `唯一真相源（evals/README.md 的样本规模表）是 ${size.lines} 行 ${size.language} —— ${l.trim().slice(0, 50)}`,
             );
             bad += 1;
           }
@@ -3625,12 +3648,16 @@ function parsePlaybookSections(pb) {
       // 「跳过」与「通过」分开：这 N 处没有做归属钉死，只是取值落在合法集合内。
       skip(
         `样本规模里有 ${unattributed.length} 处句子里没有样本名、邻句也没有，无法判断它讲哪个样本：` +
-          `${unattributed.join('、')}——这些只校验了「取值是两个样本的实测行数之一」，未做归属钉死`,
+          `${unattributed.join('、')}——这些只与样本规模表的取值对照，未做归属核对`,
       );
     }
     if (bad === 0) {
+      const sizes = samples.map((sample) => {
+        const { lines, language } = canon.get(sample);
+        return `${sample} ${lines} 行 ${language}`;
+      });
       ok(
-        `样本规模一致（${samples.map((s) => `${s} ${canon[s]} 行`).join(' / ')}，与实测相同；` +
+        `样本规模一致（${sizes.join(' / ')}，与实测相同；` +
           `逐句按样本名钉死了 ${attributed} 处，另有 ${unattributed.length} 处无样本名（见上一条 SKIP）；` +
           `扫描了 ${scanFiles.length} 个文件）`,
       );
