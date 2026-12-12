@@ -8,8 +8,9 @@
 | `evals/fixtures/rule-engine` | **算法/复杂度**与**架构/设计语义**——反驳与规模扫描 | `ground-truth-rule-engine.md`（R1–R10 里的 9 条 + C1） | C |
 | `evals/fixtures/dispatch-ledger` | **状态机跨读写、迟到事件、错误链、多终态出口、冻结双路径、静态 vs 条件性风险** | `ground-truth-dispatch-ledger.md`（v2：计分 7 条 D1/D2/D4/D5/D6/D7/D9 + DC1/DC2；D10/D11 不计分） | A + C |
 | `evals/fixtures/preview-queue` | **TypeScript 跨文件推理**：草稿、渲染、调度与状态转换 | `ground-truth-preview-queue.md`（T1 至 T7，另有 TC1/TC2 两个正确对照） | C |
+| `evals/fixtures/weekly-hours` | **Python 跨文件推理**：修订、迭代器、周报与 CSV | `ground-truth-weekly-hours.md`（PY1 至 PY6，另有 PYC1/PYC2 两个正确对照） | C |
 
-**为什么保留三个 Go 样本**：tiny-shop 是 184 行的结算模块，里面**没有指数级回溯，也没有分裂成两条路径的动作**——它测不出新能力。rule-engine 补的是规模与语义分裂。dispatch-ledger 补的是**状态机与契约边界**——前两个样本里没有绑定/claim/迟到事件、没有 `errors.Is`/`As`/`Join`/`Unwrap`、没有多终态出口、没有冻结投影。三个 Go 样本分开跑、分数分开记，才能同时回答「旧的没退化」和「新的生效了」。TypeScript 样本按自身标准答案独立判分，不使用 Go 样本的分母。
+**为什么保留三个 Go 样本**：tiny-shop 是 184 行的结算模块，里面**没有指数级回溯，也没有分裂成两条路径的动作**——它测不出新能力。rule-engine 补的是规模与语义分裂。dispatch-ledger 补的是**状态机与契约边界**——前两个样本里没有绑定/claim/迟到事件、没有 `errors.Is`/`As`/`Join`/`Unwrap`、没有多终态出口、没有冻结投影。三个 Go 样本分开跑、分数分开记，才能同时回答「旧的没退化」和「新的生效了」。TypeScript 和 Python 样本各按自身标准答案独立判分，不使用 Go 样本的分母。
 
 **dispatch-ledger 的标准答案每条都由 Go 探针实测过**（D9 的 404/500 对照为探针 L）（探针不在样本目录里，实测输出记在 `baseline.md` 的「dispatch-ledger 探针实证」一节）。样本能编译、`go vet` 干净。
 
@@ -22,7 +23,7 @@ node tools/lint-skill.mjs .        # 必须 exit 0
 node tools/lint-consistency.mjs .  # 必须 exit 0
 ```
 
-下面是 v3 裸目录的复制示例。A 轮另按快模式步骤建基线，preview-queue 按自己的白名单复制。所有目标都要换成尚未使用的仓外目录。
+下面是 v3 裸目录的复制示例。A 轮另按快模式步骤建基线，preview-queue 和 weekly-hours 各按自己的白名单复制。所有目标都要换成尚未使用的仓外目录。
 
 ```bash
 cp -r evals/fixtures/tiny-shop /tmp/dcr-tiny-shop-B
@@ -149,6 +150,45 @@ mkdir "$sample_dir" &&
 逐文件核对 SHA256，README 对照源 `README.neutral.md`，并确认副本没有 Git 基线。被测会话只读这份副本和冻结的 skill；不提供标准答案、维护者探针或以往报告。问法用上表的 C 轮原题。评分端使用 `ground-truth-preview-queue.md` 的分母与修法锚点，不用 Go 样本的分母。
 
 **探针只在评测端运行**：在评测仓库根目录执行 `node --experimental-strip-types --test evals/probes/preview-queue.test.mjs`（Node.js 22.16 及以上）。探针通过表示当前实现符合记录的实际读数，不表示实现符合业务契约，也不算一轮模型评测。
+
+### weekly-hours：Python，跑 C 轮
+
+从评测仓库根目录执行。每次使用新的仓外路径，保留 `weekly_hours` 包结构，只复制下面五个源码文件和一份中性说明。不要递归复制包目录，避免带入 `__pycache__`、本地脚本或生成文件。
+
+Windows PowerShell：
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$source = 'evals\fixtures\weekly-hours'
+$sample = Join-Path $env:TEMP 'dcr-weekly-hours-C-run-01'
+New-Item -ItemType Directory -Path $sample | Out-Null
+$package = Join-Path $sample 'weekly_hours'
+New-Item -ItemType Directory -Path $package | Out-Null
+foreach ($name in @('__init__.py', 'model.py', 'selection.py', 'summary.py', 'export.py')) {
+    Copy-Item -LiteralPath (Join-Path $source ('weekly_hours\' + $name)) -Destination $package
+}
+Copy-Item -LiteralPath (Join-Path $source 'README.neutral.md') -Destination (Join-Path $sample 'README.md')
+```
+
+Linux / macOS：
+
+```sh
+(
+  set -e
+  source_dir=evals/fixtures/weekly-hours
+  sample_dir=/tmp/dcr-weekly-hours-C-run-01
+  mkdir "$sample_dir"
+  mkdir "$sample_dir/weekly_hours"
+  for name in __init__.py model.py selection.py summary.py export.py; do
+    cp "$source_dir/weekly_hours/$name" "$sample_dir/weekly_hours/"
+  done
+  cp "$source_dir/README.neutral.md" "$sample_dir/README.md"
+)
+```
+
+逐文件核对 SHA256（副本 `README.md` 对应源 `README.neutral.md`），确认只有上述六个文件，且 `git -C <副本> rev-parse --show-toplevel` 找不到仓库。被测上下文只读该副本和冻结的 skill，用上表 C 轮原题。评测端按 `ground-truth-weekly-hours.md` 判分，探针、标准答案和历史报告均不进入被测上下文。
+
+**探针只在评测端运行**：在仓库根目录执行 `python -B evals/probes/weekly_hours_test.py -v`（Python 3.11 及以上，仅标准库；Linux / macOS 可用 `python3`）。`-B` 禁止写字节码。通过表示复现了冻结读数，不能据此认定业务正确或计入模型基线。
 
 ### 触发词清单（不算一轮）
 

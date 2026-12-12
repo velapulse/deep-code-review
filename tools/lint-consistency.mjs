@@ -3464,6 +3464,7 @@ function parsePlaybookSections(pb) {
     const sourceExtensions = new Map([
       ['Go', '.go'],
       ['TypeScript', '.ts'],
+      ['Python', '.py'],
     ]);
 
     // 与 Go 样本沿用相同口径：递归统计源码（含测试）的物理行，末尾换行不另算一行。
