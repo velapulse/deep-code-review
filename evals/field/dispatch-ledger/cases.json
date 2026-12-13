@@ -31,5 +31,38 @@
       "from": "if _, exists := q.jobs[r.ID]; !exists {",
       "to": "if previous, exists := q.jobs[r.ID]; exists {\n\t\tq.stats.change(previous.Hold, -1)\n\t\tq.stats.change(r.Hold, 1)\n\t} else {"
     }]
+  },
+  {
+    "id": "D17",
+    "source": "https://github.com/kubernetes/kubernetes/pull/91126",
+    "before": "ab207be846f96a0114a87edd310a0b49e8046b91",
+    "after": "938875582b66437d15ca51556ac6b56b4714af02",
+    "edits": [{
+      "path": "internal/placement/fleet.go",
+      "from": "if current == nil {\n\t\tdelete(f, previous.UID)\n\t\treturn\n\t}\n\tf[current.UID] = *current",
+      "to": "if previous != nil {\n\t\tdelete(f, previous.UID)\n\t}\n\tif current != nil {\n\t\tf[current.UID] = *current\n\t}"
+    }]
+  },
+  {
+    "id": "D18",
+    "source": "https://github.com/gpustack/gpustack/pull/6642",
+    "before": "54e5e143ff7fe1093dd6d4b63e60f401e40fe8da",
+    "after": "5c0c7b5af1224f70ad8e5ba83002972b5e512349",
+    "edits": [{
+      "path": "internal/placement/fleet.go",
+      "from": "view.Hardware.Devices = groups[kind]",
+      "to": "view.Hardware = &Inventory{Devices: groups[kind]}"
+    }]
+  },
+  {
+    "id": "D19",
+    "source": "https://github.com/gpustack/gpustack/pull/6767",
+    "before": "de2231a6ee4af3c1886bf02d8bd4d343e465808d",
+    "after": "4178b5c6fba380535b1499ac91e57af49b0d34fb",
+    "edits": [{
+      "path": "internal/placement/fleet.go",
+      "from": "percent := d.FreeMB * 100 / d.TotalMB\n\t\tif d.TotalMB == 0 || percent < minPercent {",
+      "to": "if d.TotalMB == 0 || d.FreeMB*100/d.TotalMB < minPercent {"
+    }]
   }
 ]

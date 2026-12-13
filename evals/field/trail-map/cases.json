@@ -37,5 +37,57 @@
         "to": "for node in (0..columns.len() / 2).rev() {"
       }
     ]
+  },
+  {
+    "id": "RS10",
+    "source": "https://github.com/georust/geo/pull/1499",
+    "before": "0492e738a7199f4792cca5cb76e67bdfc7734074",
+    "after": "1d30142e731d79172a63e845a263676b86ad557c",
+    "edits": [
+      {
+        "path": "atlas.rs",
+        "from": "let count = stops.len() - 1;",
+        "to": "let count = stops.len() - usize::from(is_loop(trail));"
+      }
+    ]
+  },
+  {
+    "id": "RS11",
+    "source": "https://github.com/georust/geo/pull/1475",
+    "before": "66d437b66cc220cb8262d9d1aa512eff32bdcb68",
+    "after": "d01546799e77430f1032b768dc307bea40d08709",
+    "edits": [
+      {
+        "path": "atlas.rs",
+        "from": "on_line && cursor.0 != b.0",
+        "to": "on_line && cursor != b"
+      }
+    ]
+  },
+  {
+    "id": "RS12",
+    "source": "https://github.com/georust/geo/pull/436",
+    "before": "903a048afe13955520a5bb338466af64edc1ff27",
+    "after": "7ce953066b455ad54528fe728707ca969cf0240c",
+    "edits": [
+      {
+        "path": "atlas.rs",
+        "from": "        let columns = self.min.0..=self.max.0;\n        let rows = self.min.1..=self.max.1;\n        let vertical = columns.contains(&sheet.min.0) || columns.contains(&sheet.max.0);\n        let horizontal = rows.contains(&sheet.min.1) || rows.contains(&sheet.max.1);\n        (vertical && y_overlap) || (horizontal && x_overlap)",
+        "to": "        x_overlap && y_overlap"
+      }
+    ]
+  },
+  {
+    "id": "RS13",
+    "source": "https://github.com/georust/geo/pull/91",
+    "before": "a0dffddc611213a13471002261c1414c9cc6dca9",
+    "after": "32f13a2c1070d83c50485ef785ecf4558a900be7",
+    "edits": [
+      {
+        "path": "atlas.rs",
+        "from": "        .map(signed_units)\n        .sum::<i128>()\n        .unsigned_abs()",
+        "to": "        .map(|trail| signed_units(trail).unsigned_abs())\n        .sum()"
+      }
+    ]
   }
 ]

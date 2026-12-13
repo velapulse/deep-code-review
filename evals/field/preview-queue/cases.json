@@ -37,5 +37,57 @@
         "to": "this.followUp = { ...update, id };"
       }
     ]
+  },
+  {
+    "id": "T11",
+    "source": "https://github.com/gatsbyjs/gatsby/pull/14994",
+    "before": "2402c1259d8226171cf420b19a3b233735a180fe",
+    "after": "e6fb93a2e513b01f238f05a4b9a9225b38c74509",
+    "edits": [
+      {
+        "path": "src/history.ts",
+        "from": "const key = String(item.sequence);",
+        "to": "const key = JSON.stringify([item.project, item.sequence]);"
+      }
+    ]
+  },
+  {
+    "id": "T12",
+    "source": "https://github.com/zeroclaw-labs/zeroclaw/pull/7921",
+    "before": "5851c581d213f33359b90c50cb0c32159faa439e",
+    "after": "bd8cd565621447310ce61984ced6f524e5baeb53",
+    "edits": [
+      {
+        "path": "src/history.ts",
+        "from": "String(item.id) < String(before.id)",
+        "to": "item.sequence < before.sequence"
+      }
+    ]
+  },
+  {
+    "id": "T13",
+    "source": "https://github.com/reduxjs/redux/pull/462",
+    "before": "f0132a0c4a8be31a902c56bed5240c6b606c145d",
+    "after": "c3fcfdb085e0eb0726b163ed2ffa638e75c258f7",
+    "edits": [
+      {
+        "path": "src/history.ts",
+        "from": "this.subscriptions.forEach((sub) => sub.notify(project));",
+        "to": "[...this.subscriptions].forEach((sub) => sub.notify(project));"
+      }
+    ]
+  },
+  {
+    "id": "T14",
+    "source": "https://github.com/biomejs/biome-intellij/pull/151",
+    "before": "818b75fae08e00dd7005d52fbd65299f77651925",
+    "after": "a04795f578bfa3493c79d4600248b5213c1a43a6",
+    "edits": [
+      {
+        "path": "src/history.ts",
+        "from": "for (const edit of edits) {",
+        "to": "for (const edit of [...edits].reverse()) {"
+      }
+    ]
   }
 ]

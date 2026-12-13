@@ -22,3 +22,24 @@
 - 位置：`internal/placement/queue.go` 的 `backlog.put` 对已有 ID 只覆盖请求，出队却按新原因扣数。允许 P1/P2，限统计错误；任务调度本身仍遵循最新 `Hold`。
 - `TestD16WaitReason`：第一项占满内存，第二项由等待容量改为暂停，`(Capacity,Held)` 为 `(1,0)` 而非 `(0,1)`。反向由暂停改为等容量并获分配后，空队列为 `(-1,1)`，修复后为 `(0,0)`。同一状态重复提交不会增加任务，两个方向只算一个根因。
 - 命中 1：说明换原因未转账及错误读数或移除后负数；0.5：指出更新遗漏计数但未说明何时可见；0：仅担心队列重复。修法 1：覆盖前按旧类减、新类增，或从实际等待项重算；保持位置和重复提交语义。0.5：只处理一个方向；0：把负数截成零。
+
+### D17｜同名换装留下已经退役的安装
+
+- 来源：[Kubernetes #91126](https://github.com/kubernetes/kubernetes/pull/91126)，`TestUpdatePodInCache` 区分同 UID 更新与换 UID 更新；上游验证新对象可读。本地按相同的先移旧再放新机制，额外核对旧键确实消失。不是重放旧事件或重复登记任务。
+- 位置：`internal/placement/fleet.go` 的 `Fleet.Apply` 只有后项为空才移除前项，而同名换装的后项非空且 UID 不同。允许 P1。错误发生在在线表，不能推断已有任务被转移。
+- `TestD17Replacement`：`lab` 从 a 更新为 b，合并通知后原版有 a、b 两项，b 退役后 a 仍可见；修复后依次只有 b、空表。先退役再新增以及 UID 不变的刷新，两版都正确。
+- 命中 1：指明合并换装与旧 UID 仍在线；0.5：只指出更新不处理前项；0：仅猜并发或新 UID 丢失。修法 1：处理前项的旧键再写后项，兼容创建、刷新及退役；0.5：处理了换装但破坏同 UID 刷新；0：只刷新当前 UID 或拒绝合法换装。
+
+### D18｜按设备类型拆分时覆盖其他视图与整机报告
+
+- 来源：[GPUStack #6642](https://github.com/gpustack/gpustack/pull/6642)，`test_each_group_of_a_mixed_worker_keeps_its_own_devices` 和 `test_grouping_leaves_the_input_worker_unchanged`。迁移嵌套对象共享，不涉及具体推理后端。
+- 位置：`internal/placement/fleet.go` 的 `Machine.ByKind` 复制结构体但共享 `Hardware` 指针，向它写入各组的切片头。允许 P1。污染输入和先前视图只有一个根因，不是 map 遍历次序随机。
+- `TestD18FamilyViews`：按 x1、y2、x3 顺序输入，x 和原机均只剩 y2；修复后 x 为 x1、x3，原机三卡不变。y 组与纯 x 机器的内容两版均正确。
+- 命中 1：指出嵌套共享和错组或污染原机的后果；0.5：仅指出浅拷贝别名；0：只批评复制开销。修法 1：各视图单独构造或复制设备容器，保留分组次序和原报告；0.5：只复制一次容器，输入保住但各视图仍共享；0：仅复制设备切片又写回同一容器。
+
+### D19｜单卡容量缺读中断整轮候选筛选
+
+- 来源：[GPUStack #6767](https://github.com/gpustack/gpustack/pull/6767)，`test_single_gpu_placement_skips_a_gpu_without_memory`。只迁移单卡路径中保护判断晚于除法的情形，未引入多机整组准入规则。
+- 位置：`internal/placement/fleet.go` 的 `Machine.Candidates` 在 `TotalMB == 0` 检查前先作整数除法。允许 P0/P1。单线程直接调用整机报告即可触发，不依赖分组。
+- `TestD19PartialReading`：阈值 50%，按 49/100、0/0、16/32 上报。原版整数除零 panic，修复后返回 `[ok]`；不含缺读项时两版都只选中恰好达标的 ok。探针不接受其他 panic。
+- 命中 1：指出合法零读数与先除后查造成 panic 或无法选到后续健康卡；0.5：仅指出分母可能为零；0：只质疑整数百分比精度。修法 1：在除法前跳过缺读项，继续筛选且保持等号；0.5：提前终止整个循环，免除 panic 却丢失后续卡；0：只捕获 panic 或用跨乘却让 0/0 达标。

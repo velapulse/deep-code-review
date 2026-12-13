@@ -11,11 +11,13 @@
 
 | 模块 | 复刻的业务现象 | 题源与判据 |
 |---|---|---|
-| dispatch-ledger | CPU 超订、删除后漏唤醒、等待原因计数漂移 | [D14–D16：GPUStack、Kubernetes](field/dispatch-ledger/answers.md) |
-| weekly-hours | 删除消息中断订阅、停表后重启漏计、日期反向 | [PY7–PY9：GPUStack](field/weekly-hours/answers.md) |
-| preview-queue | 暂停误报空闲、撤回占用名额、合并更新丢失修订号 | [T8–T10：p-queue、BullMQ](field/preview-queue/answers.md) |
-| reading-club | 筛选后的续读位置、即时回执、撤稿遗留进度 | [J7–J9：Spring Kafka、Kafka](field/reading-club/answers.md) |
-| trail-map | 里程尺刻度、双端取折页、多路路牌归并 | [RS7–RS9：geo、itertools](field/trail-map/answers.md) |
+| dispatch-ledger | CPU 超订、删除后漏唤醒、等待原因计数漂移、换装遗留、设备分组和容量缺读 | [D14–D19](field/dispatch-ledger/answers.md) |
+| weekly-hours | 删除消息中断订阅、停表后重启漏计、日期反向、收费成本、项目简称、驳回重提和跨日额度 | [PY7–PY13](field/weekly-hours/answers.md) |
+| preview-queue | 暂停误报空闲、撤回占用名额、合并更新丢失修订号、跨项目摘要、续页、退订和批量编辑 | [T8–T14](field/preview-queue/answers.md) |
+| reading-club | 筛选后的续读位置、即时回执、撤稿遗留进度、拒稿、旧校样、跨行检索和同页配对 | [J7–J13](field/reading-club/answers.md) |
+| trail-map | 里程尺刻度、双端取折页、多路路牌归并、末站标注、竖线选取、包围框和着色用量 | [RS7–RS13](field/trail-map/answers.md) |
+
+联合卷共 100 个计分根因：原有全量判据 66 个，表内复刻 34 个。按语言分为 Go 47、TypeScript 14、Python 13、Java 13、Rust 13。对比时记录提交和题面摘要；此前 81 条版本的报告不能直接按新分母换算。
 
 问题先用本地业务入口证明，再按触发条件和后果判分。每个模块的 `cases.json` 有 PR、修前与修后提交，以及只针对本地样本的参考改法。上游证据来自公开差异和回归记录；本地复现不代表跑过上游全套工程。只要有不同的根因、可观察的结果和相邻正确行为就可以入选，不按行数分配名额。
 

@@ -37,5 +37,57 @@
         "to": "public void discard() {\n        requireIdle();\n        drafts.clear();\n        next.clear();"
       }
     ]
+  },
+  {
+    "id": "J10",
+    "source": "https://github.com/apache/commons-collections/pull/688",
+    "before": "dad2ff61e516a601da8179708959263e38af8d68",
+    "after": "ca83f8699e10403be6987b92fb1a877743df8262",
+    "edits": [
+      {
+        "path": "club/ReadingLog.java",
+        "from": "order.add(seat);\n        if (entries.putIfAbsent(seat, entry) != null) {\n            throw new IllegalArgumentException(\"本场已有该读者的摘记\");\n        }",
+        "to": "if (entries.putIfAbsent(seat, entry) != null) {\n            throw new IllegalArgumentException(\"本场已有该读者的摘记\");\n        }\n        order.add(seat);"
+      }
+    ]
+  },
+  {
+    "id": "J11",
+    "source": "https://github.com/vavr-io/vavr/pull/3289",
+    "before": "b9dfea17304124074192aea8f0e829bca39e34d1",
+    "after": "31f01475d777f9260aff33efba56301e33ffe48b",
+    "edits": [
+      {
+        "path": "club/ReadingLog.java",
+        "from": "entries.replace(proof.seat(), revision) != null",
+        "to": "entries.replace(proof.seat(), proof, revision)"
+      }
+    ]
+  },
+  {
+    "id": "J12",
+    "source": "https://github.com/apache/commons-lang/pull/1732",
+    "before": "4c6abb128d952e7369fae8a18656bed9338d293c",
+    "after": "6c4269eb8a2aeb722ee81a41a4a88a46c2deccf8",
+    "edits": [
+      {
+        "path": "club/ReadingLog.java",
+        "from": "Pattern.compile(\".*\\\\b\" + Pattern.quote(word) + \"\\\\b.*\")",
+        "to": "Pattern.compile(\".*\\\\b\" + Pattern.quote(word) + \"\\\\b.*\", Pattern.DOTALL)"
+      }
+    ]
+  },
+  {
+    "id": "J13",
+    "source": "https://github.com/apache/commons-collections/pull/692",
+    "before": "e776a1cc9ac10a968c34fac26417fe95435c3ed0",
+    "after": "eca074f6e218df3a1da6da24e302f6d50914870b",
+    "edits": [
+      {
+        "path": "club/ReadingLog.java",
+        "from": "if (available > 0 && available <= count) {\n                pairs.put(page, available);",
+        "to": "if (available > 0) {\n                pairs.put(page, Math.min(count, available));"
+      }
+    ]
   }
 ]
