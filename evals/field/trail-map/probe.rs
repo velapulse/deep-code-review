@@ -1,7 +1,7 @@
-//! Exercise each print view through a planned walk and the public crate API.
+//! Exercise print views and catalog overlays through the public crate API.
 
 use std::fmt::Debug;
-use trail_map::{plan, print::Panel, signs, Guide, Leg, Stop, Trail};
+use trail_map::{atlas, plan, print::Panel, signs, Guide, Leg, Stop, Trail};
 
 fn observe<T: Debug + PartialEq>(id: &str, actual: T, original: T, contract: T) {
     let fixed = std::env::var("DCR_FIXED").unwrap_or_default();
@@ -114,4 +114,118 @@ fn rsc5_ties_and_gaps() {
     ];
     assert_eq!(rows(&guides), [(0, 100), (3, 100), (3, 200), (0, 250)]);
     assert!(rows(&[]).is_empty());
+}
+
+// The editor reads the catalog itself. Use ordinary, plannable trails with
+// distinct adjacent places and increasing mileages, even for closed loops.
+fn sketch(code: u16, points: &[(u16, atlas::Grid)]) -> Trail {
+    let stops = points
+        .iter()
+        .enumerate()
+        .map(|(index, &(place, grid))| Stop {
+            place,
+            grid,
+            offset_m: index as u32 * 100,
+            height_m: 10,
+            signs: 0,
+        })
+        .collect();
+    let trail = Trail { code, stops };
+    let leg = Leg {
+        code,
+        reverse: false,
+    };
+    plan(std::slice::from_ref(&trail), &[leg]).unwrap();
+    trail
+}
+
+#[test]
+fn rs10_open_labels() {
+    let trail = sketch(1, &[(1, (0, 0)), (2, (2, 0)), (3, (5, 4))]);
+    observe(
+        "RS10",
+        atlas::labels(&trail, (2, 0), 5),
+        vec![1, 2],
+        vec![1, 2, 3],
+    );
+}
+
+#[test]
+fn rsc6_loop_labels() {
+    let points = [
+        (1, (0, 0)),
+        (2, (3, 4)),
+        (1, (0, 0)),
+        (3, (1, 1)),
+        (1, (0, 0)),
+    ];
+    let trail = sketch(1, &points);
+    assert_eq!(atlas::labels(&trail, (0, 0), 5), [1, 2, 1, 3]);
+    assert!(atlas::labels(&trail, (9, 9), 1).is_empty());
+}
+
+#[test]
+fn rs11_vertical_stroke() {
+    let trail = sketch(1, &[(1, (5, 1)), (2, (5, 7)), (3, (8, 7))]);
+    observe("RS11", atlas::strokes_at(&trail, (5, 4)), vec![], vec![0]);
+}
+
+#[test]
+fn rsc7_outgoing_stroke() {
+    let trail = sketch(1, &[(1, (5, 1)), (2, (5, 7)), (3, (8, 7))]);
+    assert_eq!(atlas::strokes_at(&trail, (5, 7)), [1]);
+    assert!(atlas::strokes_at(&trail, (8, 7)).is_empty());
+    assert!(atlas::strokes_at(&trail, (5, 8)).is_empty());
+}
+
+fn sheet(min: atlas::Grid, max: atlas::Grid) -> atlas::Frame {
+    atlas::Frame { min, max }
+}
+
+#[test]
+fn rs12_enclosing_page() {
+    let trail = sketch(1, &[(1, (2, 2)), (2, (6, 3)), (3, (4, 5))]);
+    let pages = [sheet((0, 0), (8, 8))];
+    observe("RS12", atlas::sheets(&trail, &pages), vec![], vec![0]);
+}
+
+#[test]
+fn rsc8_sheet_contacts() {
+    let trail = sketch(1, &[(1, (2, 2)), (2, (6, 3)), (3, (4, 5))]);
+    let pages = [
+        sheet((3, 3), (4, 4)),
+        sheet((6, 5), (8, 8)),
+        sheet((7, 0), (9, 2)),
+        sheet((1, 3), (7, 4)),
+    ];
+    assert_eq!(atlas::sheets(&trail, &pages), [0, 1, 3]);
+    assert!(atlas::sheets(&trail, &[]).is_empty());
+}
+
+#[test]
+fn rs13_opposite_layers() {
+    let west = sketch(1, &[(1, (1, 1)), (2, (5, 1)), (3, (1, 4)), (1, (1, 1))]);
+    let east = sketch(2, &[(4, (6, 1)), (5, (6, 3)), (6, (9, 1)), (4, (6, 1))]);
+    observe("RS13", atlas::tint_units(&[west, east]), 6, 18);
+}
+
+#[test]
+fn rsc9_clockwise_layers() {
+    let west = sketch(1, &[(1, (1, 1)), (3, (1, 4)), (2, (5, 1)), (1, (1, 1))]);
+    let east = sketch(2, &[(4, (6, 1)), (5, (6, 3)), (6, (9, 1)), (4, (6, 1))]);
+    let open = sketch(3, &[(7, (2, 6)), (8, (3, 7)), (9, (6, 6))]);
+    assert_eq!(atlas::tint_units(&[west, east, open]), 18);
+    assert_eq!(atlas::tint_units(&[]), 0);
+}
+
+#[test]
+fn rs10_distinct_places_in_the_same_cell() {
+    // A shared grid position does not make two distinct places a loop.
+    let trail = sketch(1, &[(1, (0, 0)), (2, (2, 0)), (3, (0, 0))]);
+    observe(
+        "RS10",
+        atlas::labels(&trail, (0, 0), 1),
+        vec![1],
+        vec![1, 3],
+    );
 }

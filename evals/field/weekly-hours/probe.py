@@ -13,7 +13,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from weekly_hours import Entry
+from weekly_hours import Entry, summary_view
 from weekly_hours.activity import activity, project_seconds
 from weekly_hours.live import Delete, LiveIndex
 from weekly_hours.timer import TimerBook
@@ -164,6 +164,72 @@ class Observations(unittest.TestCase):
         self.assertEqual(project_seconds(iter(rows), monday, tuesday), {'A': 75, 'B': 75})
         self.assertEqual(activity([], monday, tuesday), ())
         self.assertEqual(project_seconds([], monday, tuesday), {})
+
+    def test_PY10_invoice_and_labour(self):
+        job = Entry('A', 'support', 1, START, START + timedelta(hours=2))
+
+        def amounts(billed):
+            return summary_view.line_amounts(job, billed, price=12000, wage=6400)
+
+        self.assertEqual(amounts(0), (0, 12800))
+        self.assertEqual(amounts(7200), (24000, 12800))
+        actual = amounts(5400)
+        print('PY10 invoice, labour (cents):', actual)
+        self.assertEqual(actual, (18000, 12800 if 'PY10' in FIXED else 9600))
+
+    def test_PY11_project_bars(self):
+        first = entry('Atlas', 'one')
+        extra = entry('Atlas', 'two', START + timedelta(minutes=5))
+        other = Entry('Aster', 'three', 1, START, START + timedelta(seconds=45))
+
+        def bars(rows, second_caption):
+            data = summary_view.project_bars(iter(rows), {'Atlas': 'AT', 'Aster': second_caption})
+            return [(bar.project, bar.caption, bar.seconds) for bar in data]
+
+        rows = (first, other, extra)
+        self.assertEqual(bars((), 'AT'), [])
+        self.assertEqual(bars(rows, 'AS'), [('Aster', 'AS', 45), ('Atlas', 'AT', 150)])
+        actual = bars(rows, 'AT'), bars((other, first, extra), 'AT')
+        print('PY11 project bars in two input orders:', actual)
+        distinct = [('Aster', 'AT', 45), ('Atlas', 'AT', 150)]
+        merged = ([('Atlas', 'AT', 195)], [('Aster', 'AT', 195)])
+        self.assertEqual(actual, (distinct, distinct) if 'PY11' in FIXED else merged)
+
+    def test_PY12_overtime_request(self):
+        candidate = entry('A', 'new')
+        slot = entry('A', 'prior', START + timedelta(seconds=60))
+        adjacent = entry('A', 'next', candidate.end)
+        peer = entry('B', 'prior')
+
+        def allowed(*requests):
+            return summary_view.can_request(candidate, requests)
+
+        self.assertTrue(allowed((slot, 'withdrawn'), (adjacent, 'approved'), (peer, 'pending')))
+        self.assertFalse(allowed((slot, 'pending')))
+        self.assertFalse(allowed((entry('A', 'old'), 'rejected'), (slot, 'approved')))
+        actual = allowed((slot, 'rejected'))
+        print('PY12 resubmit after rejection:', actual)
+        self.assertEqual(actual, 'PY12' in FIXED)
+
+    def test_PY13_daily_allowance(self):
+        hour = 3600
+        old = Entry('A', 'run', 1, START, START + timedelta(hours=3))
+        tomorrow = START + timedelta(days=1)
+        # The same UTC day can have a different date in the editor's offset.
+        late = START.replace(hour=23).astimezone(timezone(timedelta(hours=2)))
+        usage = {old.utc_day: 7 * hour, tomorrow.date(): 7 * hour}
+
+        def fits(at, seconds):
+            new = Entry('A', 'run', 2, at, at + timedelta(seconds=seconds))
+            return summary_view.fits_day(old, new, usage, 8 * hour)
+
+        self.assertTrue(fits(late, 4 * hour))
+        self.assertFalse(fits(late, 4 * hour + 1))
+        self.assertTrue(fits(tomorrow, hour))
+        self.assertTrue(fits(tomorrow + timedelta(days=1), 2 * hour))
+        actual = fits(tomorrow, 2 * hour)
+        print('PY13 shorter run moved to busy day fits:', actual)
+        self.assertEqual(actual, 'PY13' not in FIXED)
 
 
 if __name__ == '__main__':

@@ -24,26 +24,26 @@ export const modules = {
   'dispatch-ledger': {
     base: ['D1', 'D2', 'D4', 'D5', 'D6', 'D7', 'D9', 'D12', 'D13'],
     files: ['go.mod', 'internal/api/server.go', 'internal/graph/graph.go', 'internal/ledger/ledger.go', 'internal/signal/signal.go'],
-    extra: ['internal/placement/planner.go', 'internal/placement/queue.go'],
+    extra: ['internal/placement/planner.go', 'internal/placement/queue.go', 'internal/placement/fleet.go'],
   },
   'preview-queue': {
     base: range('T', 7),
-    extra: ['src/board.ts'],
+    extra: ['src/board.ts', 'src/history.ts'],
     files: ['package.json', 'tsconfig.json', 'src/model.ts', 'src/policy.ts', 'src/preview.ts', 'src/queue.ts', 'src/worker.ts'],
   },
   'weekly-hours': {
     base: range('PY', 6),
-    extra: ['weekly_hours/activity.py', 'weekly_hours/live.py', 'weekly_hours/timer.py'],
+    extra: ['weekly_hours/activity.py', 'weekly_hours/live.py', 'weekly_hours/timer.py', 'weekly_hours/summary_view.py'],
     files: ['weekly_hours/__init__.py', 'weekly_hours/export.py', 'weekly_hours/model.py', 'weekly_hours/selection.py', 'weekly_hours/summary.py'],
   },
   'reading-club': {
     base: range('J', 6),
-    extra: ['club/NoticeDesk.java'],
+    extra: ['club/NoticeDesk.java', 'club/ReadingLog.java'],
     files: ['club/BallotBox.java', 'club/Catalogue.java', 'club/MeetingCalendar.java', 'club/ReadingClub.java'],
   },
   'trail-map': {
     base: range('RS', 6),
-    extra: ['print.rs', 'signs.rs'],
+    extra: ['print.rs', 'signs.rs', 'atlas.rs'],
     files: ['guide.rs', 'lib.rs', 'model.rs', 'route.rs'],
   },
 };

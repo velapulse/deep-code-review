@@ -101,3 +101,91 @@ func TestD16WaitReason(t *testing.T) {
 		t.Logf("initial hold=%v after update=%+v after release=%+v", held, want, end)
 	}
 }
+
+func report(uid string, devices ...placement.Device) placement.Machine {
+	return placement.Machine{Name: "lab", UID: uid, Hardware: &placement.Inventory{Devices: devices}}
+}
+
+func TestD17Replacement(t *testing.T) {
+	for _, combined := range []bool{false, true} {
+		live := make(placement.Fleet)
+		old := report("a")
+		update := report("a", placement.Device{Slot: "1", Kind: "x", TotalMB: 32})
+		next := report("b")
+		live.Apply(nil, &old)
+		live.Apply(&old, &update)
+		if len(live) != 1 || !slices.Equal(live["a"].Hardware.Devices, update.Hardware.Devices) {
+			t.Fatal("ordinary refresh lost the device report")
+		}
+		if combined {
+			live.Apply(&update, &next)
+		} else {
+			live.Apply(&update, nil)
+			live.Apply(nil, &next)
+		}
+		_, stale := live["a"]
+		if stale != (combined && !fixed("D17")) || live["b"].UID != "b" {
+			t.Fatalf("combined=%v live=%v", combined, live)
+		}
+		live.Apply(&next, nil)
+		remaining := 0
+		if stale {
+			remaining = 1
+		}
+		_, oldPresent := live["a"]
+		if _, found := live["b"]; found || oldPresent != stale || len(live) != remaining {
+			t.Fatalf("unexpected inventory after retirement: %v", live)
+		}
+		t.Logf("combined=%v stale=%v remaining after retirement=%d", combined, stale, len(live))
+	}
+}
+
+func TestD18FamilyViews(t *testing.T) {
+	a := placement.Device{Slot: "1", Kind: "x", TotalMB: 32}
+	b := placement.Device{Slot: "2", Kind: "y", TotalMB: 16}
+	c := placement.Device{Slot: "3", Kind: "x", TotalMB: 64}
+	for _, mixed := range []bool{false, true} {
+		original := []placement.Device{a, c}
+		if mixed {
+			original = []placement.Device{a, b, c}
+		}
+		m := report("a", slices.Clone(original)...)
+		groups := m.ByKind()
+		wantX, wantSource := []placement.Device{a, c}, original
+		if mixed && !fixed("D18") {
+			wantX, wantSource = []placement.Device{b}, []placement.Device{b}
+		}
+		if mixed && !slices.Equal(groups["y"].Hardware.Devices, []placement.Device{b}) {
+			t.Fatal("second group changed")
+		}
+		if groups["x"].UID != m.UID || !slices.Equal(groups["x"].Hardware.Devices, wantX) ||
+			!slices.Equal(m.Hardware.Devices, wantSource) {
+			t.Fatalf("mixed=%v x=%+v source=%+v", mixed, groups["x"].Hardware, m.Hardware)
+		}
+		t.Logf("mixed=%v x=%+v source=%+v", mixed, wantX, wantSource)
+	}
+}
+
+func TestD19PartialReading(t *testing.T) {
+	low := placement.Device{Slot: "low", Kind: "x", FreeMB: 49, TotalMB: 100}
+	missing := placement.Device{Slot: "off", Kind: "x"}
+	fit := placement.Device{Slot: "ok", Kind: "x", FreeMB: 16, TotalMB: 32}
+	if got := report("a", low, fit).Candidates(50); !slices.Equal(got, []string{"ok"}) {
+		t.Fatalf("threshold: %v", got)
+	}
+	// A different panic, a partial result or a skipped test is not our witness.
+	var got []string
+	var failure any
+	func() {
+		defer func() { failure = recover() }()
+		got = report("a", low, missing, fit).Candidates(50)
+	}()
+	if fixed("D19") {
+		if failure != nil || !slices.Equal(got, []string{"ok"}) {
+			t.Fatalf("healthy slot lost: %v (%v)", got, failure)
+		}
+	} else if err, ok := failure.(error); !ok || !strings.Contains(err.Error(), "integer divide by zero") {
+		t.Fatalf("expected integer division failure, got %v (%v)", got, failure)
+	}
+	t.Logf("candidates=%v failure=%v", got, failure)
+}

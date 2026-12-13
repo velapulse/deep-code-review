@@ -25,7 +25,14 @@ const drivers = {
     const binary = join(cwd, windows ? 'probe.exe' : 'probe');
     run('rustc', '--edition=2021', '--crate-name=trail_map', '--crate-type=lib', 'lib.rs');
     run('rustc', '--edition=2021', '--test', 'probe.rs', '--extern', 'trail_map=libtrail_map.rlib', '-o', binary);
-    return run(binary);
+    // 同一题可有多个反例。逐个对账二进制实际注册的测试，不能让同题号的
+    // 另一行或者 ignored 的输出充当已执行的证据。执行顺序由测试线程决定。
+    const registered = [...run(binary, '--list').matchAll(/^([^\s]+): test\r?$/gm)].map(m => m[1]);
+    const result = run(binary);
+    const passed = [...result.matchAll(/^test (\S+) \.\.\. ok\r?$/gm)].map(m => m[1]);
+    assert(registered.length > 0, 'no Rust tests registered');
+    assert.deepEqual(passed.sort(), registered.sort(), 'missing or ignored Rust test');
+    return passed.join('\n');
   }],
 };
 

@@ -37,5 +37,57 @@
         "to": "    if start is not None and end is not None and end < start:\n        raise ValueError('end precedes start')\n    for entry in entries:"
       }
     ]
+  },
+  {
+    "id": "PY10",
+    "source": "https://github.com/frappe/erpnext/pull/50392",
+    "before": "6d4afc85e67120d367d257b292a435424ab8f8b2",
+    "after": "4846dfd3ca60bdddf00955417f547850fb7738e2",
+    "edits": [
+      {
+        "path": "weekly_hours/summary_view.py",
+        "from": "wage * (billed_seconds or entry.seconds)",
+        "to": "wage * entry.seconds"
+      }
+    ]
+  },
+  {
+    "id": "PY11",
+    "source": "https://github.com/actualbudget/actual/pull/6733",
+    "before": "b651238ad272f0273dc874580b653596349dfafe",
+    "after": "d0a72f10b6cdf7275982e7d922ef51a32d935c70",
+    "edits": [
+      {
+        "path": "weekly_hours/summary_view.py",
+        "from": "bars.setdefault(caption, ProjectBar(entry.project, caption))",
+        "to": "bars.setdefault(entry.project, ProjectBar(entry.project, caption))"
+      }
+    ]
+  },
+  {
+    "id": "PY12",
+    "source": "https://github.com/frappe/hrms/pull/5501",
+    "before": "db87fe5513a62240a25e562f194391137c7dec9f",
+    "after": "f07fd409467a61e414c089d9c87de312afb957de",
+    "edits": [
+      {
+        "path": "weekly_hours/summary_view.py",
+        "from": "status == 'withdrawn'",
+        "to": "status in ('withdrawn', 'rejected')"
+      }
+    ]
+  },
+  {
+    "id": "PY13",
+    "source": "https://github.com/kimai/kimai/pull/6092",
+    "before": "ecf8045658616e3a98d03778769d492c7ca9a7da",
+    "after": "c58cee6593b3793f3e451c2a0d3cd59b3f3aef06",
+    "edits": [
+      {
+        "path": "weekly_hours/summary_view.py",
+        "from": "change = new.seconds - old.seconds",
+        "to": "change = new.seconds - (old.seconds if old.utc_day == new.utc_day else 0)"
+      }
+    ]
   }
 ]
