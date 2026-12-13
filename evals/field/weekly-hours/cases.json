@@ -1,0 +1,41 @@
+[
+  {
+    "id": "PY7",
+    "source": "https://github.com/gpustack/gpustack/pull/6944",
+    "before": "e53a153d5f9db9fc32c4d44249bd1eba22f82c39",
+    "after": "2727f2d34884963d6457397b0577a2d06eefcdd8",
+    "edits": [
+      {
+        "path": "weekly_hours/live.py",
+        "from": "            key = project, data.entry_id",
+        "to": "            local_id = data['id'] if isinstance(data, dict) else data.entry_id\n            key = project, local_id"
+      }
+    ]
+  },
+  {
+    "id": "PY8",
+    "source": "https://github.com/gpustack/gpustack/pull/6999",
+    "before": "3b7e76e0590eeda443c4e9fb4d6c68083d5a064d",
+    "after": "c2fd34447986813b7565515446cd5bc4c327e0f0",
+    "edits": [
+      {
+        "path": "weekly_hours/timer.py",
+        "from": "WHERE sealed = 0 AND stopped IS NULL",
+        "to": "WHERE sealed = 0 AND (stopped IS NULL OR posted < stopped)"
+      }
+    ]
+  },
+  {
+    "id": "PY9",
+    "source": "https://github.com/gpustack/gpustack/pull/6911",
+    "before": "efb58b0c491cccd7c89be4593a9fdd3b089524d3",
+    "after": "d511e4ec8ef8d6ec46d40e78ceaed8d8bec94235",
+    "edits": [
+      {
+        "path": "weekly_hours/activity.py",
+        "from": "    for entry in entries:",
+        "to": "    if start is not None and end is not None and end < start:\n        raise ValueError('end precedes start')\n    for entry in entries:"
+      }
+    ]
+  }
+]

@@ -1,0 +1,41 @@
+[
+  {
+    "id": "T8",
+    "source": "https://github.com/sindresorhus/p-queue/pull/34",
+    "before": "7d75f388b0507952dba8966e534b4803a28ce408",
+    "after": "805339d42f15c7ea13a7288747f61db79d4d43fa",
+    "edits": [
+      {
+        "path": "src/board.ts",
+        "from": "if (!this.canStart()) {",
+        "to": "if (this.waiting.size === 0) {"
+      }
+    ]
+  },
+  {
+    "id": "T9",
+    "source": "https://github.com/sindresorhus/p-queue/pull/220",
+    "before": "9dff653cad2823764443bfbc410c24445bc95947",
+    "after": "199614ea3ad7eff1e8da28f0b0eb08a44ae57982",
+    "edits": [
+      {
+        "path": "src/board.ts",
+        "from": "      used += 1;\n      if (update.signal?.aborted) continue;",
+        "to": "      if (update.signal?.aborted) continue;\n      used += 1;"
+      }
+    ]
+  },
+  {
+    "id": "T10",
+    "source": "https://github.com/taskforcesh/bullmq/pull/4179",
+    "before": "4b0571dd20a19116c3be8e9cc20da7c40f31c4eb",
+    "after": "04cf19ab79a5d1266121b0e6b6bd91cf5b7033d5",
+    "edits": [
+      {
+        "path": "src/board.ts",
+        "from": "this.followUp = update;",
+        "to": "this.followUp = { ...update, id };"
+      }
+    ]
+  }
+]

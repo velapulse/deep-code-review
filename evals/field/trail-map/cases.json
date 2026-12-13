@@ -1,0 +1,41 @@
+[
+  {
+    "id": "RS7",
+    "source": "https://github.com/georust/geo/pull/1559",
+    "before": "771d1bf8d4cd8ad9b27b589b8a485d0aac2e5cba",
+    "after": "2e6ea9115cb976f438046627b49c84feabc04351",
+    "edits": [
+      {
+        "path": "print.rs",
+        "from": "        let interval = 1.0 / f64::from(divisions);\n        let mut fraction = interval;\n        while fraction < 1.0 {\n            marks.push((fraction * f64::from(length)).round() as u32);\n            fraction += interval;\n        }",
+        "to": "        let n = u64::from(divisions);\n        for i in 1..n {\n            marks.push(((i * u64::from(length) + n / 2) / n) as u32);\n        }"
+      }
+    ]
+  },
+  {
+    "id": "RS8",
+    "source": "https://github.com/rust-itertools/itertools/pull/1082",
+    "before": "417b526a06d22ba0dad863d2924d47163effacb4",
+    "after": "6c2e8f611d1d75ca4033dae2bc64ade8c1ac05e1",
+    "edits": [
+      {
+        "path": "print.rs",
+        "from": "if self.visits.len() <= self.end {",
+        "to": "if self.visits.len() <= self.end - self.front {"
+      }
+    ]
+  },
+  {
+    "id": "RS9",
+    "source": "https://github.com/rust-itertools/itertools/pull/135",
+    "before": "a2457ddae500367289d10f3b4cec07cd5450cae7",
+    "after": "58947a9f7d562061a281870e81c8d31bdce9c038",
+    "edits": [
+      {
+        "path": "signs.rs",
+        "from": "for node in 0..columns.len() / 2 {",
+        "to": "for node in (0..columns.len() / 2).rev() {"
+      }
+    ]
+  }
+]

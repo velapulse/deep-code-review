@@ -1,0 +1,35 @@
+[
+  {
+    "id": "D14",
+    "source": "https://github.com/gpustack/gpustack/pull/6903",
+    "before": "f4b1aa256a85f34e33c074e31e9bf38bec16b3ae",
+    "after": "6ba225afa117ff903c260aef34ac048d39a1d131",
+    "edits": [{
+      "path": "internal/placement/planner.go",
+      "from": "for id := range p.started {",
+      "to": "for id := range p.active {"
+    }]
+  },
+  {
+    "id": "D15",
+    "source": "https://github.com/kubernetes/kubernetes/pull/140831",
+    "before": "6c5df66c8fa7d90b580f98143659fd6e793b6140",
+    "after": "f5ab85e7c9d716e8bc5cf467ba931d8e8123764f",
+    "edits": [{
+      "path": "internal/placement/queue.go",
+      "from": "if !deleted {\n\t\tp.retry()\n\t}",
+      "to": "p.retry()"
+    }]
+  },
+  {
+    "id": "D16",
+    "source": "https://github.com/kubernetes/kubernetes/pull/135368",
+    "before": "0c2174f2bd2e82e5e60c8da3f32ec55b863ab91f",
+    "after": "1757c6358b52374f8713f5cd46b42b9e0313c253",
+    "edits": [{
+      "path": "internal/placement/queue.go",
+      "from": "if _, exists := q.jobs[r.ID]; !exists {",
+      "to": "if previous, exists := q.jobs[r.ID]; exists {\n\t\tq.stats.change(previous.Hold, -1)\n\t\tq.stats.change(r.Hold, 1)\n\t} else {"
+    }]
+  }
+]

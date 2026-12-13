@@ -1,0 +1,41 @@
+[
+  {
+    "id": "J7",
+    "source": "https://github.com/spring-projects/spring-kafka/pull/5026",
+    "before": "c133a027a91e3007fcb758e419c08af89f196fc6",
+    "after": "9726a2df773696d829b3e6effe21488a11e182b5",
+    "edits": [
+      {
+        "path": "club/NoticeDesk.java",
+        "from": "accepted == matches.size() ? end : start + accepted",
+        "to": "accepted == matches.size() ? end : start + page.indexOf(matches.get(accepted))"
+      }
+    ]
+  },
+  {
+    "id": "J8",
+    "source": "https://github.com/apache/kafka/pull/15282",
+    "before": "6dd517daac34a8f1f0167abbc66bc80f2cdcec7e",
+    "after": "6363edecd208b0edd1ed09d88acff8e4c4a7a778",
+    "edits": [
+      {
+        "path": "club/NoticeDesk.java",
+        "from": "receipt.whenComplete(this::finish);\n        sending = true;",
+        "to": "sending = true;\n        receipt.whenComplete(this::finish);"
+      }
+    ]
+  },
+  {
+    "id": "J9",
+    "source": "https://github.com/apache/kafka/pull/23584",
+    "before": "c28702c8a1cca89211b0bf6c0281943e6430e38a",
+    "after": "7a6029541a0538d8529ad69e2bce6012cc1fb229",
+    "edits": [
+      {
+        "path": "club/NoticeDesk.java",
+        "from": "public void discard() {\n        requireIdle();\n        drafts.clear();",
+        "to": "public void discard() {\n        requireIdle();\n        drafts.clear();\n        next.clear();"
+      }
+    ]
+  }
+]
