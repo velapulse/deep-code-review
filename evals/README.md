@@ -5,6 +5,20 @@
 
 这个目录就是那个护栏。
 
+## 多语言联合卷
+
+用一份项目副本连续审查七个模块，见[装配与验证](runbook.md#多语言联合卷)。`fixtures/` 保持不动，`field/` 只在装配时追加业务逻辑。以下新题是根据已合入的开源修复重新设计的独立场景，不是上游源码摘录。旧版单题的规模表、判据和成绩不随联合卷改变。
+
+| 模块 | 复刻的业务现象 | 题源与判据 |
+|---|---|---|
+| dispatch-ledger | CPU 超订、删除后漏唤醒、等待原因计数漂移 | [D14–D16：GPUStack、Kubernetes](field/dispatch-ledger/answers.md) |
+| weekly-hours | 删除消息中断订阅、停表后重启漏计、日期反向 | [PY7–PY9：GPUStack](field/weekly-hours/answers.md) |
+| preview-queue | 暂停误报空闲、撤回占用名额、合并更新丢失修订号 | [T8–T10：p-queue、BullMQ](field/preview-queue/answers.md) |
+| reading-club | 筛选后的续读位置、即时回执、撤稿遗留进度 | [J7–J9：Spring Kafka、Kafka](field/reading-club/answers.md) |
+| trail-map | 里程尺刻度、双端取折页、多路路牌归并 | [RS7–RS9：geo、itertools](field/trail-map/answers.md) |
+
+问题先用本地业务入口证明，再按触发条件和后果判分。每个模块的 `cases.json` 有 PR、修前与修后提交，以及只针对本地样本的参考改法。上游证据来自公开差异和回归记录；本地复现不代表跑过上游全套工程。只要有不同的根因、可观察的结果和相邻正确行为就可以入选，不按行数分配名额。
+
 ## 组成
 
 | 文件 | 作用 |
